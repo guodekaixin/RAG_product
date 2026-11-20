@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+ENV/
+
+# 本地 vendored 依赖目录（旧 Python 3.12 环境遗留，改用 pip 安装后不再需要）
+.python_deps/
+
+# 预训练权重下载缓存
+torch_cache/
+
+# 数据集（体积大，按需单独分发；需要纳入版本管理时用 git add -f data/）
+data/
+
+# 训练产出的模型权重
+models/*.pth
+
+# 报告输出（生成物；最终报告需要单独提交时用 git add -f）
+*.docx
+!简单图像分类识别系统设计与实现报告.docx
+
+# 系统与 IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log

@@ -1,0 +1,7 @@
+# Python 3.13 环境依赖
+# torch / torchvision 自 2.6 / 0.21 起提供 cp313 的 Windows wheel
+torch>=2.6.0
+torchvision>=0.21.0
+Pillow>=10.0.0
+tqdm>=4.66.0
+streamlit>=1.32.0

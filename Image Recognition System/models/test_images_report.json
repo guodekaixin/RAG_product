@@ -1,0 +1,93 @@
+{
+  "model": "C:\\My Project\\RAG_product\\Image Recognition System\\models\\best_model.pth",
+  "image_dir": "test_images",
+  "classes": [
+    "apple",
+    "bottle",
+    "keyboard",
+    "phone"
+  ],
+  "evaluated": 6,
+  "correct": 4,
+  "accuracy": 0.6666666666666666,
+  "items": [
+    {
+      "file": "apple_pexels.jpg",
+      "expected": "apple",
+      "predicted": "apple",
+      "confidence": 0.9990410208702087,
+      "correct": true,
+      "scores": {
+        "apple": 0.9990410208702087,
+        "bottle": 0.0005761521169915795,
+        "keyboard": 0.00010442087659612298,
+        "phone": 0.00027836114168167114
+      }
+    },
+    {
+      "file": "apple_web_result.jpg",
+      "expected": "apple",
+      "predicted": "apple",
+      "confidence": 0.44615864753723145,
+      "correct": true,
+      "scores": {
+        "apple": 0.44615864753723145,
+        "bottle": 0.08606980741024017,
+        "keyboard": 0.26090875267982483,
+        "phone": 0.20686274766921997
+      }
+    },
+    {
+      "file": "keyboard_pexels.jpg",
+      "expected": "keyboard",
+      "predicted": "phone",
+      "confidence": 0.9537165760993958,
+      "correct": false,
+      "scores": {
+        "apple": 9.84289072221145e-05,
+        "bottle": 0.00026214588433504105,
+        "keyboard": 0.04592281952500343,
+        "phone": 0.9537165760993958
+      }
+    },
+    {
+      "file": "keyboard_web_result.jpg",
+      "expected": "keyboard",
+      "predicted": "phone",
+      "confidence": 0.9198600053787231,
+      "correct": false,
+      "scores": {
+        "apple": 0.0024650029372423887,
+        "bottle": 0.008087610825896263,
+        "keyboard": 0.06958743929862976,
+        "phone": 0.9198600053787231
+      }
+    },
+    {
+      "file": "phone_pexels.jpg",
+      "expected": "phone",
+      "predicted": "phone",
+      "confidence": 0.9999833106994629,
+      "correct": true,
+      "scores": {
+        "apple": 1.7187260255013825e-06,
+        "bottle": 1.561302951813559e-06,
+        "keyboard": 1.3424399185169023e-05,
+        "phone": 0.9999833106994629
+      }
+    },
+    {
+      "file": "phone_web_result.jpg",
+      "expected": "phone",
+      "predicted": "phone",
+      "confidence": 0.9956004619598389,
+      "correct": true,
+      "scores": {
+        "apple": 0.0002194319386035204,
+        "bottle": 0.0006706866552121937,
+        "keyboard": 0.0035093778278678656,
+        "phone": 0.9956004619598389
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "sample": "data/val/phone/phone_06.png",
+  "predicted": "phone",
+  "confidence": 0.9999980926513672,
+  "probabilities": {
+    "apple": 4.441091903117922e-07,
+    "bottle": 3.8424809645221103e-07,
+    "keyboard": 1.1219746056667645e-06,
+    "phone": 0.9999980926513672
+  }
+}

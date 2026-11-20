@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: demo-backend
+  devtools:
+    restart:
+      enabled: true
+      additional-paths: src/main/java
+      exclude: static/**,public/**
+  datasource:
+    url: jdbc:mysql://localhost:3306/fullstack_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 5MB
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      database: 0
+      timeout: 1s
+      connect-timeout: 1s
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 3000ms
+  cache:
+    type: redis
+    cache-names: categoryList,productDetail,productPage
+
+jwt:
+  secret-key: demo-backend-jwt-secret-key-at-least-32-bytes-long
+  expire-seconds: 86400
+  issuer: demo-backend
+
+file:
+  upload-path: C:/fullstack_demo/Product_Management/uploads/
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+rag:
+  enabled: true
+  service-base-url: http://localhost:8001
+  sync-product-path: /api/rag/sync/product
+  sync-category-path: /api/rag/sync/category
+  search-path: /api/rag/search
+  delete-product-path: /api/rag/delete/product
+  connect-timeout-ms: 3000
+  read-timeout-ms: 10000

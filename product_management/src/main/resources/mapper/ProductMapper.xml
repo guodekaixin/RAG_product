@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.demo.mapper.ProductMapper">
+<!--用途：用于商品管理后台的列表页。-->
+<!--特点：多条件查询-->
+<!--    动态筛选：它使用了 <if> 标签，支持用户按“名称”、“状态”或“分类”进行组合搜索。如果用户不传参数，它就查全部。-->
+<!--    排序：order by p.id desc 确保最新的商品排在最前面。-->
+<!--    配合分页：这个方法在 Java 接口中接收 Page 对象，MyBatis-Plus 会自动在这个 SQL 后面加上 LIMIT 语句来实现分页。-->
+    <select id="selectProductPage" resultType="com.demo.vo.ProductVO">
+        select
+        p.id,
+        p.name,
+        p.price,
+        p.stock,
+        p.status,
+        p.category_id as categoryId,
+        c.name as categoryName,
+        p.image_url as imageUrl,
+        p.description,
+        p.create_time as createTime,
+        p.update_time as updateTime
+        from product p
+        left join category c on p.category_id = c.id
+        <where>
+            <if test="name != null and name != ''">
+                and p.name like concat('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                and p.status = #{status}
+            </if>
+            <if test="categoryId != null">
+                and p.category_id = #{categoryId}
+            </if>
+        </where>
+        order by p.id desc
+    </select>
+<!--    用途：用于点击某个商品后查看其详细信息。-->
+<!--    特点：单商品单条件查询-->
+<!--    精准定位：它只有一个硬性条件 where p.id = #{id}，必须传入一个具体的 ID。-->
+<!--    无动态逻辑：不需要判断参数是否为空，因为 ID 是必传的。-->
+<!--    返回单条：虽然 resultType 也是 ProductVO，但因为 ID 是主键，它最多只会返回一条记录。-->
+    <select id="selectProductDetailById" resultType="com.demo.vo.ProductVO">
+        select
+            p.id,
+            p.name,
+            p.price,
+            p.stock,
+            p.status,
+            p.category_id as categoryId,
+            c.name as categoryName,
+            p.image_url as imageUrl,
+            p.description,
+            p.create_time as createTime,
+            p.update_time as updateTime
+        from product p
+                 left join category c on p.category_id = c.id
+        where p.id = #{id}
+    </select>
+
+</mapper>

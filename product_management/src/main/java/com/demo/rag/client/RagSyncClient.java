@@ -1,0 +1,35 @@
+package com.demo.rag.client;
+
+import com.demo.rag.dto.RagSearchResponse;
+import com.demo.rag.dto.RagSyncResponse;
+
+/**
+ * RAG 同步客户端接口
+ *
+ * 作用：
+ * 1. 定义 Spring Boot 调用外部 RAG 服务的能力
+ * 2. 隐藏具体 HTTP 调用细节
+ * 3. 后续业务层只依赖这个接口，不关心底层用 RestClient 还是别的工具
+ */
+public interface RagSyncClient {
+
+    /**
+     * 通知外部 RAG 服务同步单个商品
+     */
+    RagSyncResponse syncProduct(Long productId);
+
+    /**
+     * 通知外部 RAG 服务同步某个分类下的商品
+     */
+    RagSyncResponse syncCategory(Long categoryId);
+
+    /**
+     * 调用外部 RAG 服务执行语义搜索。
+     */
+    RagSearchResponse searchProducts(String query, String roleCode, Integer topK, Double minScore);
+
+    /**
+     * 通知外部 RAG 服务删除单个商品 point。
+     */
+    RagSyncResponse deleteProduct(Long productId);
+}

@@ -1,0 +1,67 @@
+package com.demo.controller;
+
+import com.demo.common.Result;
+import com.demo.entity.User;
+import com.demo.service.UserService;
+import com.demo.vo.LoginRequest;
+import com.demo.vo.LoginResponse;
+import jakarta.validation.Valid;
+import com.demo.utils.UserContext;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 用户控制器
+ *
+ * 说明：
+ * 1. 负责接收用户模块的 HTTP 请求
+ * 2. 当前包含注册和登录接口
+ */
+@RestController
+public class UserController {
+
+    private final UserService userService;
+
+    public UserController(UserService userService) {
+        this.userService = userService;
+    }
+
+    /**
+     * 用户注册接口
+     */
+    @PostMapping("/users/register")
+    public Result<String> register(@Valid @RequestBody User user) {
+        userService.register(user);
+        return Result.success("注册成功");
+    }
+
+    /**
+     * 用户登录接口
+     *
+     * 登录成功后返回：
+     * 1. token
+     * 2. userId
+     * 3. username
+     * 4. nickname
+     */
+    @PostMapping("/users/login")
+    public Result<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
+        LoginResponse loginResponse = userService.login(loginRequest);
+        return Result.success(loginResponse);
+    }
+    /**
+     * 获取当前登录用户信息
+     *
+     * 使用方式：
+     * 1. 前端登录成功后拿到 token
+     * 2. 后续请求头带上 Authorization: Bearer token
+     * 3. 拦截器解析 token 后，这里直接通过 UserContext 取当前用户 id
+     */
+    @GetMapping("/users/me")
+    public Result<User> getCurrentUser() {
+        Long userId = UserContext.getUserId();
+        return Result.success(userService.getCurrentUser(userId));
+    }
+}
