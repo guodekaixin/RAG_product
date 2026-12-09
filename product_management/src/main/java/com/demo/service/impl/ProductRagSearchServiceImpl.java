@@ -68,6 +68,11 @@ public class ProductRagSearchServiceImpl implements ProductRagSearchService {
      */
     @Override
     public RagProductSearchResponse searchProducts(String query, Integer topK, Double minScore) {
+        return searchProducts(query, topK, minScore, null);
+    }
+
+    @Override
+    public RagProductSearchResponse searchProducts(String query, Integer topK, Double minScore, Boolean hybrid) {
         // 从用户上下文中获取当前用户的角色编码，用于后续的权限过滤
         String roleCode = UserContext.getRoleCode();
 
@@ -78,7 +83,8 @@ public class ProductRagSearchServiceImpl implements ProductRagSearchService {
                 query,
                 roleCode,
                 topK,
-                minScore
+                minScore,
+                hybrid
         );
 
         // 创建响应对象，复制基础字段

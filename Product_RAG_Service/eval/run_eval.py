@@ -22,8 +22,15 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 
 from qdrant_store import search_product_docs  # noqa: E402
+from hybrid_service import hybrid_search  # noqa: E402
 
 TOPK = 5
+
+
+def retrieve(q: str) -> list:
+    if mode == "hybrid":
+        return hybrid_search(q, "USER", TOPK, 0.0, search_product_docs)
+    return search_product_docs(q, "USER", TOPK, 0.0)
 
 
 def load_queries() -> list[dict]:
@@ -71,7 +78,7 @@ def main() -> None:
 
     for item in queries:
         q, rel = item["query"], item["relevant"]
-        res = search_product_docs(q, "USER", TOPK, 0.0)
+        res = retrieve(q)
         retrieved = [r["productId"] for r in res]
 
         sums["r1"] += recall_at_k(retrieved, rel, 1)

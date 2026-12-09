@@ -35,12 +35,14 @@ public class RagSearchController {
     public Result<RagProductSearchResponse> searchProducts(
             @RequestParam @NotBlank(message = "搜索关键词不能为空") String query,
             @RequestParam(defaultValue = "5") Integer topK,
-            @RequestParam(defaultValue = "0.4") Double minScore) {
+            @RequestParam(defaultValue = "0.4") Double minScore,
+            @RequestParam(defaultValue = "false") Boolean hybrid) {
 
         RagProductSearchResponse response = productRagSearchService.searchProducts(
                 query,
                 topK,
-                minScore
+                minScore,
+                hybrid
         );
 
         return Result.success(response);

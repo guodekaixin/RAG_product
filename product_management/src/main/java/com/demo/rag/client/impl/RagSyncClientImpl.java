@@ -172,6 +172,11 @@ public class RagSyncClientImpl implements RagSyncClient {
      */
     @Override
     public RagSearchResponse searchProducts(String query, String roleCode, Integer topK, Double minScore) {
+        return searchProducts(query, roleCode, topK, minScore, null);
+    }
+
+    @Override
+    public RagSearchResponse searchProducts(String query, String roleCode, Integer topK, Double minScore, Boolean hybrid) {
         // 检查 RAG 功能是否启用
         if (!ragProperties.isEnabled()) {
             RagSearchResponse response = new RagSearchResponse();
@@ -186,7 +191,8 @@ public class RagSyncClientImpl implements RagSyncClient {
                     query,
                     roleCode,
                     topK,
-                    minScore
+                    minScore,
+                    hybrid
             );
 
             // 调用 RAG 服务的搜索接口

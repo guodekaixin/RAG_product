@@ -36,4 +36,9 @@ public class RagSearchRequest {
      * 最低相似度阈值。
      */
     private Double minScore;
+
+    /**
+     * 是否启用混合检索（向量 + 词法 RRF）。
+     */
+    private Boolean hybrid;
 }

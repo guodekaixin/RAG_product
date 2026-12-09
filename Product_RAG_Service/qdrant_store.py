@@ -179,5 +179,32 @@ def delete_product_point(product_id: int) -> None:
     )
 
 
+def scroll_all_docs() -> list[dict[str, Any]]:
+    """
+    滚动读取集合中所有 point 的 payload（productId / sourceText / visibilityScope）。
+    供混合检索的"切块 + 词法索引"构建语料使用。
+    """
+    docs: list[dict[str, Any]] = []
+    offset = None
+    while True:
+        points, offset = client.scroll(
+            collection_name=QDRANT_COLLECTION,
+            limit=256,
+            offset=offset,
+            with_payload=True,
+            with_vectors=False,
+        )
+        for point in points:
+            payload = point.payload or {}
+            docs.append({
+                "productId": payload.get("productId"),
+                "sourceText": payload.get("sourceText") or "",
+                "visibilityScope": payload.get("visibilityScope"),
+            })
+        if offset is None:
+            break
+    return docs
+
+
 # 模块加载时确保集合已经创建，保证后续 upsert 有可用的集合
 ensure_collection()

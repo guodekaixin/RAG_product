@@ -20,6 +20,11 @@ public interface ProductRagSearchService {
     RagProductSearchResponse searchProducts(String query, Integer topK, Double minScore);
 
     /**
+     * 搜索商品（可指定是否混合检索）。
+     */
+    RagProductSearchResponse searchProducts(String query, Integer topK, Double minScore, Boolean hybrid);
+
+    /**
      * 检索增强生成：返回中文答案和引用来源。
      */
     RagAnswerResponse answerProduct(String query, Integer topK, Double minScore);

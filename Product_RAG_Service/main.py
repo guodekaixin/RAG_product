@@ -11,6 +11,7 @@ from db import find_product_rag_doc
 from embedding_service import EMBEDDING_MODEL
 from prompt_builder import build_messages, build_prompt
 from qdrant_store import delete_product_point, retrieve_source_texts, search_product_docs, upsert_product_doc
+import hybrid_service
 
 # FastAPI 应用对象，相当于这个 Python 服务的入口
 app = FastAPI(title="Product RAG Service")
@@ -75,6 +76,8 @@ class RagSearchRequestModel(BaseModel):
     minScore: float = 0.0
     # 多轮对话历史：[{"role":"user"/"assistant","content":...}]，可选（null 等价于空）
     history: list[dict] | None = None
+    # 是否启用混合检索（向量 + 词法 RRF 融合）
+    hybrid: bool = False
 
 
 class RagDeleteProductRequest(BaseModel):
@@ -114,6 +117,9 @@ def sync_product(request: RagSyncProductRequest):
 
     point_id = upsert_product_doc(doc)
 
+    # 商品文本变化：词法索引失效，下次混合检索重建
+    hybrid_service.invalidate()
+
     return RagSyncResponse(
         success=True,
         message=f"商品 {request.productId} 已写入 Qdrant",
@@ -140,7 +146,10 @@ def search_products(request: RagSearchRequestModel):
         }
 
     try:
-        items = search_product_docs(query, request.roleCode, request.topK, request.minScore)
+        if request.hybrid:
+            items = hybrid_service.hybrid_search(query, request.roleCode, request.topK, request.minScore, search_product_docs)
+        else:
+            items = search_product_docs(query, request.roleCode, request.topK, request.minScore)
         return {
             "success": True,
             "message": f"找到 {len(items)} 条相关商品",
@@ -172,7 +181,10 @@ def answer_products(request: RagSearchRequestModel):
 
     search_query = _condense_query(request.history, query)
     try:
-        items = search_product_docs(search_query, request.roleCode, request.topK, request.minScore)
+        if request.hybrid:
+            items = hybrid_service.hybrid_search(search_query, request.roleCode, request.topK, request.minScore, search_product_docs)
+        else:
+            items = search_product_docs(search_query, request.roleCode, request.topK, request.minScore)
     except Exception as e:
         return {"success": False, "message": f"检索失败：{e}", "query": query, "answer": "", "sources": []}
 
@@ -204,7 +216,7 @@ def answer_products(request: RagSearchRequestModel):
     return {"success": True, "message": "生成成功", "query": query, "answer": answer, "sources": sources}
 
 
-def _stream_events(query, role_code, top_k, min_score, history):
+def _stream_events(query, role_code, top_k, min_score, history, hybrid=False):
     """
     SSE 事件生成器（支持多轮）。
 
@@ -221,7 +233,10 @@ def _stream_events(query, role_code, top_k, min_score, history):
 
     search_query = _condense_query(history, q)
     try:
-        items = search_product_docs(search_query, role_code, top_k, min_score)
+        if hybrid:
+            items = hybrid_service.hybrid_search(search_query, role_code, top_k, min_score, search_product_docs)
+        else:
+            items = search_product_docs(search_query, role_code, top_k, min_score)
     except Exception as e:
         yield f"event: error\ndata: {json.dumps(f'检索失败：{e}', ensure_ascii=False)}\n\n"
         return
@@ -277,7 +292,7 @@ def answer_stream_get(query: str, roleCode: str = "USER", topK: int = 5, minScor
 def answer_stream_post(request: RagSearchRequestModel):
     """流式生成接口（POST，支持多轮 history）。"""
     return StreamingResponse(
-        _stream_events(request.query, request.roleCode, request.topK, request.minScore, request.history),
+        _stream_events(request.query, request.roleCode, request.topK, request.minScore, request.history, request.hybrid),
         media_type="text/event-stream",
     )
 
@@ -291,6 +306,7 @@ def delete_product(request: RagDeleteProductRequest):
     """
     try:
         delete_product_point(request.productId)
+        hybrid_service.invalidate()
         return RagSyncResponse(
             success=True,
             message=f"商品 {request.productId} 的向量已删除",

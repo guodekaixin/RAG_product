@@ -33,6 +33,11 @@ public interface RagSyncClient {
     RagSearchResponse searchProducts(String query, String roleCode, Integer topK, Double minScore);
 
     /**
+     * 搜索产品（可指定是否混合检索）。
+     */
+    RagSearchResponse searchProducts(String query, String roleCode, Integer topK, Double minScore, Boolean hybrid);
+
+    /**
      * 通知外部 RAG 服务删除单个商品 point。
      */
     RagSyncResponse deleteProduct(Long productId);
