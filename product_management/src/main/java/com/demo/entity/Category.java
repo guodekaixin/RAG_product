@@ -24,6 +24,15 @@ public class Category {
     @Size(max = 50, message = "分类名称长度不能超过50")
     private String name;
 
+    @Size(max = 255, message = "分类描述长度不能超过255")
+    private String description;
+
+    /** 父分类 id，0 表示一级分类 */
+    private Long parentId;
+
+    /** 层级：1 一级，2 二级 */
+    private Integer level;
+
     @NotNull(message = "排序值不能为空")
     @Min(value = 0, message = "排序值不能小于0")
     private Integer sort;
@@ -48,4 +57,8 @@ public class Category {
      */
     @TableField(fill = FieldFill.INSERT_UPDATE)
     private Long updateBy;
+
+    /** 子分类（非数据库字段，树形返回用） */
+    @TableField(exist = false)
+    private java.util.List<Category> children;
 }

@@ -39,8 +39,46 @@ public class Product {
     @Size(max = 255, message = "商品图片地址长度不能超过255")
     private String imageUrl;
 
-    @Size(max = 255, message = "商品描述长度不能超过255")
+    @Size(max = 2000, message = "商品描述长度不能超过2000")
     private String description;
+
+    /** 销售单位：件/斤/箱/袋 */
+    private String unit;
+
+    /** 品质等级：1特优 2优选 3标准 4家常 5其他 */
+    private Integer conditionGrade;
+
+    /** 产地 */
+    private String origin;
+
+    /** 规格 */
+    private String specification;
+
+    /** 保质期 */
+    private String shelfLife;
+
+    /** 发货地 */
+    private String shippingPlace;
+
+    /** 发货说明 */
+    private String shippingDesc;
+
+    /** 图片地址 JSON 数组 */
+    private String imagesJson;
+
+    /** 发布者用户 id */
+    private Long ownerUserId;
+
+    private Integer viewCount;
+
+    private Integer wantCount;
+
+    private Integer collectCount;
+
+    private Integer likeCount;
+
+    /** 逻辑删除：0 未删除 1 已删除 */
+    private Integer deleted;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;

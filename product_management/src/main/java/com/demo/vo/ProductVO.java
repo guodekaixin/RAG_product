@@ -30,6 +30,32 @@ public class ProductVO {
 
     private String description;
 
+    private String unit;
+
+    private Integer conditionGrade;
+
+    private String origin;
+
+    private String specification;
+
+    private String shelfLife;
+
+    private String shippingPlace;
+
+    private String shippingDesc;
+
+    private String imagesJson;
+
+    private Long ownerUserId;
+
+    private Integer viewCount;
+
+    private Integer wantCount;
+
+    private Integer collectCount;
+
+    private Integer likeCount;
+
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
