@@ -46,7 +46,7 @@ jwt:
   issuer: demo-backend
 
 file:
-  upload-path: C:/fullstack_demo/Product_Management/uploads/
+  upload-path: ${FILE_UPLOAD_PATH:./uploads/}
 
 mybatis-plus:
   mapper-locations: classpath:/mapper/*.xml

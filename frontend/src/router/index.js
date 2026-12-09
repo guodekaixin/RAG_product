@@ -9,6 +9,7 @@ import Market from '@/views/front/Market.vue'
 import ProductDetail from '@/views/front/ProductDetail.vue'
 import AiGuide from '@/views/front/AiGuide.vue'
 import SemanticSearch from '@/views/front/SemanticSearch.vue'
+import MyPreference from '@/views/front/MyPreference.vue'
 
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
@@ -49,6 +50,12 @@ const routes = [
         name: 'SemanticSearch',
         component: SemanticSearch,
         meta: { title: '语义搜索结果', requiresAuth: true }
+      },
+      {
+        path: 'my',
+        name: 'MyPreference',
+        component: MyPreference,
+        meta: { title: '我的收藏与浏览', requiresAuth: true }
       }
     ]
   },

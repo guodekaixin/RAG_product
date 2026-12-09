@@ -42,10 +42,22 @@
               <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">商品详细描述</h3>
               <p class="text-sm text-slate-600 leading-relaxed">{{ product.description }}</p>
             </div>
+
+            <div class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-slate-600">
+              <div v-if="product.unit">单位：{{ product.unit }}</div>
+              <div v-if="product.origin">产地：{{ product.origin }}</div>
+              <div v-if="product.specification">规格：{{ product.specification }}</div>
+              <div v-if="product.shelfLife">保质期：{{ product.shelfLife }}</div>
+              <div v-if="product.shippingPlace">发货地：{{ product.shippingPlace }}</div>
+              <div v-if="product.conditionGrade">品质：{{ condText }}</div>
+            </div>
           </div>
 
           <!-- 按钮区：[问 AI] / [返回列表] / ADMIN 额外 [编辑]/[删除] -->
           <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center gap-3">
+            <button @click="togglePref('WANT')" :class="prefBtn('want')">想要 {{ product.wantCount || 0 }}</button>
+            <button @click="togglePref('COLLECT')" :class="prefBtn('collected')">收藏 {{ product.collectCount || 0 }}</button>
+            <button @click="togglePref('LIKE')" :class="prefBtn('liked')">点赞 {{ product.likeCount || 0 }}</button>
             <button
               @click="askAiAboutProduct"
               class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl flex items-center gap-2 shadow-sm"
@@ -106,7 +118,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Sparkles } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
@@ -119,11 +131,46 @@ const authStore = useAuthStore()
 const product = ref(null)
 const similarList = ref([])
 const loading = ref(false)
+const pref = ref({ want: false, collected: false, liked: false })
+const COND_MAP = { 1: '特优', 2: '优选', 3: '标准', 4: '家常', 5: '其他' }
+const condText = computed(() => COND_MAP[product.value?.conditionGrade] || '标准')
+
+function prefBtn(key) {
+  return [
+    'px-4 py-2.5 text-sm font-medium rounded-xl border',
+    pref.value[key]
+      ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
+      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+  ]
+}
+
+async function togglePref(type) {
+  if (!product.value) return
+  const res = await apiService.toggleInteraction(product.value.id, type)
+  if (type === 'WANT') {
+    product.value.wantCount = res.count
+    pref.value.want = res.active
+  } else if (type === 'COLLECT') {
+    product.value.collectCount = res.count
+    pref.value.collected = res.active
+  } else {
+    product.value.likeCount = res.count
+    pref.value.liked = res.active
+  }
+}
 
 async function loadDetail(id) {
   loading.value = true
   try {
     product.value = await apiService.getProductById(id, authStore.isAdmin)
+    if (authStore.isLoggedIn) {
+      try {
+        await apiService.recordBrowse(product.value.id)
+        pref.value = await apiService.interactionStatus(product.value.id)
+      } catch (e) {
+        /* 偏好失败不影响详情 */
+      }
+    }
     // 获取相似推荐
     const res = await apiService.semanticSearch({
       query: product.value.name,

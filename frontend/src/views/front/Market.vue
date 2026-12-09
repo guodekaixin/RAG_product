@@ -8,9 +8,11 @@
         class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-indigo-500"
       >
         <option value="">全部分类</option>
-        <option v-for="cat in categories" :key="cat.id" :value="cat.id">
-          {{ cat.name }}
-        </option>
+        <optgroup v-for="top in categories" :key="top.id" :label="top.name">
+          <option v-for="leaf in (top.children || [])" :key="leaf.id" :value="leaf.id">
+            {{ leaf.name }}
+          </option>
+        </optgroup>
       </select>
 
       <!-- 仅管理员可见状态筛选 -->
@@ -94,7 +96,7 @@
               <span class="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">
                 {{ item.categoryName }}
               </span>
-              <span class="text-xs text-slate-400">库存: {{ item.stock }}</span>
+              <span class="text-xs text-slate-400">库存: {{ item.stock }} {{ item.unit || '件' }}</span>
             </div>
             <router-link
               :to="`/product/${item.id}`"
@@ -205,7 +207,15 @@ async function handleDelete(id) {
 }
 
 onMounted(async () => {
-  categories.value = await apiService.getCategories()
+  try {
+    categories.value = await apiService.getCategoryTree()
+  } catch (e) {
+    categories.value = []
+  }
+  if (!categories.value.length) {
+    const flat = await apiService.getCategories()
+    categories.value = flat.map((c) => ({ ...c, children: [] }))
+  }
   fetchProducts()
 })
 </script>

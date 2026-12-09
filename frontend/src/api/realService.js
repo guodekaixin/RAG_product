@@ -192,5 +192,33 @@ export const apiService = {
   async rebuildAllRag() {
     const data = await call(service.post('/debug/rag/rebuild-all-products'))
     return `全量重建完成：共 ${data.total} 条，成功 ${data.successCount}，失败 ${data.failedCount}`
+  },
+
+  // 分类树（一级/二级）
+  async getCategoryTree() {
+    const data = await call(service.get('/categories/tree'))
+    return data || []
+  },
+
+  // 商品偏好
+  async recordBrowse(productId) {
+    await call(service.post(`/preference/browse/${productId}`))
+    return true
+  },
+
+  async interactionStatus(productId) {
+    return await call(service.get(`/preference/interaction/status/${productId}`))
+  },
+
+  async toggleInteraction(productId, type) {
+    return await call(service.post(`/preference/interaction/${productId}/${type}`))
+  },
+
+  async myInteractions(type, page = 1, pageSize = 10) {
+    return await call(service.get('/preference/interaction/page', { params: { type, pageNum: page, pageSize } }))
+  },
+
+  async myBrowse(page = 1, pageSize = 10) {
+    return await call(service.get('/preference/browse/page', { params: { pageNum: page, pageSize } }))
   }
 }
