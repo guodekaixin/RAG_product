@@ -36,7 +36,7 @@ spring:
     cache-names: categoryList,productDetail,productPage
 
 jwt:
-  secret-key: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
+  secret-key: ${JWT_SECRET:dev-secret-change-me-0123456789abcdef}
   expire-seconds: 86400
   issuer: demo-backend
 
