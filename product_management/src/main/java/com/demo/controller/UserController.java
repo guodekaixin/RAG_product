@@ -3,6 +3,7 @@ package com.demo.controller;
 import com.demo.common.Result;
 import com.demo.entity.User;
 import com.demo.service.UserService;
+import com.demo.vo.RegisterRequest;
 import com.demo.vo.LoginRequest;
 import com.demo.vo.LoginResponse;
 import jakarta.validation.Valid;
@@ -32,7 +33,14 @@ public class UserController {
      * 用户注册接口
      */
     @PostMapping("/users/register")
-    public Result<String> register(@Valid @RequestBody User user) {
+    public Result<String> register(@Valid @RequestBody RegisterRequest request) {
+        User user = new User();
+        user.setUsername(request.getUsername());
+        user.setPassword(request.getPassword());
+        user.setNickname(request.getNickname());
+        user.setPhone(request.getPhone());
+        // 注册用户默认启用；角色由 service 固定为 USER
+        user.setStatus(1);
         userService.register(user);
         return Result.success("注册成功");
     }

@@ -29,6 +29,13 @@ public class ProductRagDocServiceImpl implements ProductRagDocService {
         this.productRagDocMapper = productRagDocMapper;
     }
 
+    @Override
+    public List<ProductRagDoc> listAll() {
+        return productRagDocMapper.selectList(
+                new LambdaQueryWrapper<ProductRagDoc>().orderByAsc(ProductRagDoc::getProductId)
+        );
+    }
+
     /**
      * 根据商品 ID 查询 RAG 文档元数据
      *

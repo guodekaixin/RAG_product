@@ -1,0 +1,107 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+import Login from '@/views/Login.vue'
+import FrontLayout from '@/layouts/FrontLayout.vue'
+import AdminLayout from '@/layouts/AdminLayout.vue'
+
+import Market from '@/views/front/Market.vue'
+import ProductDetail from '@/views/front/ProductDetail.vue'
+import AiGuide from '@/views/front/AiGuide.vue'
+import SemanticSearch from '@/views/front/SemanticSearch.vue'
+
+import ProductManage from '@/views/admin/ProductManage.vue'
+import CategoryManage from '@/views/admin/CategoryManage.vue'
+import RagOps from '@/views/admin/RagOps.vue'
+
+const routes = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: Login,
+    meta: { title: '登录 / 注册', public: true }
+  },
+  {
+    path: '/',
+    component: FrontLayout,
+    redirect: '/market',
+    children: [
+      {
+        path: 'market',
+        name: 'Market',
+        component: Market,
+        meta: { title: '商品市场', public: true }
+      },
+      {
+        path: 'product/:id',
+        name: 'ProductDetail',
+        component: ProductDetail,
+        meta: { title: '商品详情', requiresAuth: true }
+      },
+      {
+        path: 'ai-guide',
+        name: 'AiGuide',
+        component: AiGuide,
+        meta: { title: 'AI 导购助手', requiresAuth: true }
+      },
+      {
+        path: 'search',
+        name: 'SemanticSearch',
+        component: SemanticSearch,
+        meta: { title: '语义搜索结果', requiresAuth: true }
+      }
+    ]
+  },
+  {
+    path: '/admin',
+    component: AdminLayout,
+    redirect: '/admin/products',
+    meta: { requiresAuth: true, requiresAdmin: true },
+    children: [
+      {
+        path: 'products',
+        name: 'AdminProducts',
+        component: ProductManage,
+        meta: { title: '商品管理' }
+      },
+      {
+        path: 'categories',
+        name: 'AdminCategories',
+        component: CategoryManage,
+        meta: { title: '分类管理' }
+      },
+      {
+        path: 'rag-ops',
+        name: 'AdminRagOps',
+        component: RagOps,
+        meta: { title: 'RAG 运维' }
+      }
+    ]
+  }
+]
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes
+})
+
+router.beforeEach((to, from, next) => {
+  const authStore = useAuthStore()
+  document.title = `${to.meta.title || '首页'} - 商品 RAG 导购系统`
+
+  // 未登录拦截（除了公开页面如登录页、商品市场首页）
+  if (to.meta.requiresAuth && !authStore.isLoggedIn) {
+    authStore.showToast('请先登录后访问该功能', 'warning')
+    return next({ path: '/login', query: { redirect: to.fullPath } })
+  }
+
+  // 管理员权限校验
+  if (to.meta.requiresAdmin && !authStore.isAdmin) {
+    authStore.showToast('无权限访问后台管理端', 'error')
+    return next('/market')
+  }
+
+  next()
+})
+
+export default router

@@ -1,0 +1,196 @@
+// 真实后端 API 实现：与 mockService 暴露同名同签名的 apiService，页面无需改动。
+import service from './request'
+
+async function call(promise) {
+  const res = await promise // request.js 已返回 Result { code, message, data }
+  if (res && res.code === 200) return res.data
+  throw new Error((res && res.message) || '请求失败')
+}
+
+function parseData(s) {
+  try {
+    return JSON.parse(s)
+  } catch (e) {
+    return s
+  }
+}
+
+// 通过 fetch 读取后端 SSE（原生 EventSource 无法带 Authorization 头）
+async function streamAnswer(query, hybrid, onText) {
+  const token = localStorage.getItem('rag_token') || ''
+  const resp = await fetch('/api/rag/answer/stream', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    },
+    body: JSON.stringify({ query, topK: 5, minScore: 0.4, hybrid })
+  })
+  if (!resp.ok || !resp.body) {
+    throw new Error(`AI 流式接口不可用（${resp.status}）`)
+  }
+  const reader = resp.body.getReader()
+  const decoder = new TextDecoder()
+  let buf = ''
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buf += decoder.decode(value, { stream: true })
+    let idx
+    while ((idx = buf.indexOf('\n\n')) >= 0) {
+      const block = buf.slice(0, idx)
+      buf = buf.slice(idx + 2)
+      let evt = ''
+      const dataLines = []
+      for (const ln of block.split('\n')) {
+        if (ln.startsWith('event:')) evt = ln.slice(6).trim()
+        else if (ln.startsWith('data:')) dataLines.push(ln.slice(5).trim())
+      }
+      const raw = dataLines.join('\n')
+      if (evt === 'done') return true
+      if (evt === 'error') throw new Error(parseData(raw) || '生成失败')
+      if (evt === 'sources') continue
+      if (raw) {
+        const t = parseData(raw)
+        if (typeof t === 'string' && t) onText(t)
+      }
+    }
+  }
+  return true
+}
+
+export const apiService = {
+  // P1 登录 / 注册
+  async login({ username, password }) {
+    const data = await call(service.post('/users/login', { username, password }))
+    return { username: data.username, nickname: data.nickname, roleCode: data.roleCode, token: data.token }
+  },
+
+  async register({ username, password }) {
+    if (!password || password.length < 6) throw new Error('密码不少于 6 位')
+    const nickname = `新用户_${username}`
+    await call(service.post('/users/register', { username, password, nickname }))
+    return this.login({ username, password })
+  },
+
+  // P2 & A1 商品列表
+  async getProducts({ page = 1, pageSize = 5, keyword = '', categoryId = '', status = '', isAdmin = false }) {
+    const params = { pageNum: page, pageSize }
+    if (keyword) params.name = keyword
+    if (categoryId) params.categoryId = categoryId
+    if (isAdmin) {
+      if (status !== '' && status !== null && status !== undefined) params.status = status
+    } else {
+      params.status = 1 // 非管理员只看上架
+    }
+    const data = await call(service.get('/products', { params }))
+    return { records: (data && data.records) || [], total: (data && data.total) || 0, page, pageSize }
+  },
+
+  // P3 商品详情
+  async getProductById(id, isAdmin = false) {
+    const data = await call(service.get(`/products/${id}`))
+    if (!isAdmin && Number(data.status) !== 1) throw new Error('商品不存在或无访问权限')
+    return data
+  },
+
+  // A1 新增 / 编辑商品
+  async saveProduct(form) {
+    const body = {
+      name: form.name,
+      price: Number(form.price),
+      stock: Number(form.stock),
+      status: Number(form.status),
+      categoryId: form.categoryId ? Number(form.categoryId) : null,
+      imageUrl: form.imageUrl || '',
+      description: form.description || ''
+    }
+    if (form.id) await call(service.put(`/products/${form.id}`, body))
+    else await call(service.post('/products', body))
+    return true
+  },
+
+  async deleteProduct(id) {
+    await call(service.delete(`/products/${id}`))
+    return true
+  },
+
+  // A2 分类管理
+  async getCategories() {
+    const data = await call(service.get('/categories'))
+    return (data || []).slice().sort((a, b) => (a.sort || 0) - (b.sort || 0))
+  },
+
+  async saveCategory(form) {
+    const body = { name: form.name, sort: Number(form.sort || 0), status: Number(form.status) }
+    if (form.id) await call(service.put(`/categories/${form.id}`, body))
+    else await call(service.post('/categories', body))
+    return true
+  },
+
+  async deleteCategory(id) {
+    await call(service.delete(`/categories/${id}`))
+    return true
+  },
+
+  // P5 语义搜索（含 score 与 visibilityScope）
+  async semanticSearch({ query, hybrid = true, minScore = 0.5, isAdmin = false }) {
+    if (!query || !query.trim()) return []
+    const data = await call(service.get('/rag/search', { params: { query, topK: 10, minScore, hybrid } }))
+    const items = (data && data.items) || []
+    return items.map((it) => ({ product: it.product, score: it.score, visibilityScope: it.visibilityScope }))
+  },
+
+  // P4 AI 导购（真实 /rag/search + /rag/answer 或 SSE /rag/answer/stream）
+  async chatWithAi({ message, hybrid = true, stream = true, isAdmin = false, onSources, onChunk, onDone }) {
+    const searchRes = await this.semanticSearch({ query: message, hybrid, minScore: 0.45, isAdmin })
+    const topSources = searchRes.slice(0, 3).map((it) => ({
+      productId: it.product.id,
+      score: it.score,
+      product: it.product
+    }))
+    if (onSources) onSources(topSources)
+
+    let fullAnswer = ''
+    if (stream) {
+      await streamAnswer(message, hybrid, (chunk) => {
+        fullAnswer += chunk
+        if (onChunk) onChunk(chunk)
+      })
+    } else {
+      const data = await call(service.post('/rag/answer', { query: message, topK: 5, minScore: 0.4, hybrid }))
+      fullAnswer = (data && data.answer) || ''
+      if (onChunk) onChunk(fullAnswer)
+    }
+    if (onDone) onDone()
+    return { answer: fullAnswer, sources: topSources }
+  },
+
+  // A3 RAG 运维
+  async getRagSyncStatus() {
+    const data = await call(service.get('/debug/rag/status'))
+    return (data || []).map((d) => ({
+      productId: d.productId,
+      status: d.syncStatus,
+      lastError: d.lastError || '-',
+      lastSyncTime: d.lastSyncedAt ? String(d.lastSyncedAt).replace('T', ' ').slice(0, 19) : '-',
+      embeddingModel: d.embeddingModel || '-'
+    }))
+  },
+
+  async syncSingleProduct(productId) {
+    const data = await call(service.post(`/debug/rag/sync-product/${productId}`))
+    return (data && data.message) || `商品 #${productId} 同步已触发`
+  },
+
+  async retryFailedRag() {
+    const data = await call(service.post('/debug/rag/retry'))
+    return `重试完成：共 ${data.total} 条，成功 ${data.successCount}，失败 ${data.failedCount}`
+  },
+
+  async rebuildAllRag() {
+    const data = await call(service.post('/debug/rag/rebuild-all-products'))
+    return `全量重建完成：共 ${data.total} 条，成功 ${data.successCount}，失败 ${data.failedCount}`
+  }
+}

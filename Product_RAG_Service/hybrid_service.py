@@ -134,16 +134,26 @@ def rrf_fuse(dense: list[dict], lexical: list[dict], k: int = 60, top_k: int = 5
     for rank, item in enumerate(lexical, start=1):
         pid = item["productId"]
         scores[pid] = scores.get(pid, 0.0) + 1.0 / (k + rank)
-        meta.setdefault(pid, {})["snippet"] = item.get("snippet")
+        entry = meta.setdefault(pid, {})
+        entry["snippet"] = item.get("snippet")
+        entry["lexScore"] = item.get("score")
 
+    # 融合排序用 RRF 分；但对外展示分优先用向量相似度（避免页面出现 0.03 这类小分）
     fused = []
-    for pid, score in scores.items():
-        item = {"productId": pid, "score": score}
-        item.update(meta.get(pid, {}))
-        fused.append(item)
+    for pid, rrf in scores.items():
+        m = meta.get(pid, {})
+        display = m.get("denseScore")
+        if display is None:
+            display = m.get("lexScore")
+        if display is None:
+            display = rrf
+        item = {"productId": pid, "score": float(display), "rrfScore": rrf}
+        item.update(m)
+        item["score"] = float(display)
+        fused.append((rrf, item))
 
-    fused.sort(key=lambda x: x["score"], reverse=True)
-    return fused[:top_k]
+    fused.sort(key=lambda pair: pair[0], reverse=True)
+    return [it for _, it in fused][:top_k]
 
 
 def hybrid_search(query: str, role_code: str, top_k: int, min_score: float, dense_search_fn) -> list[dict]:

@@ -1,15 +1,20 @@
 package com.demo.controller;
 
 import com.demo.common.Result;
+import com.demo.entity.ProductRagDoc;
 import com.demo.rag.client.RagSyncClient;
 import com.demo.rag.dto.RagSyncResponse;
+import com.demo.service.ProductRagDocService;
 import com.demo.service.ProductRagSyncService;
 import com.demo.utils.PermissionUtils;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.demo.rag.dto.RagBatchSyncResponse;
+
+import java.util.List;
 
 
 /**
@@ -24,14 +29,26 @@ import com.demo.rag.dto.RagBatchSyncResponse;
 @RequestMapping("/debug/rag")
 public class RagDebugController{
     private final ProductRagSyncService productRagSyncService;
+    private final ProductRagDocService productRagDocService;
     /**
      * 构造方法注入 RagSyncClient
      *
      * 作用：
      * Spring 启动时会自动把 RagSyncClientImpl 注入进来。
      */
-    public RagDebugController(ProductRagSyncService productRagSyncService) {
+    public RagDebugController(ProductRagSyncService productRagSyncService,
+                              ProductRagDocService productRagDocService) {
         this.productRagSyncService  = productRagSyncService;
+        this.productRagDocService = productRagDocService;
+    }
+
+    /**
+     * 查询全部商品 RAG 同步状态，供后台 RAG 运维表格展示。
+     */
+    @GetMapping("/status")
+    public Result<List<ProductRagDoc>> status() {
+        PermissionUtils.requireAdmin();
+        return Result.success(productRagDocService.listAll());
     }
 
     /**

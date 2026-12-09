@@ -23,5 +23,9 @@ public interface ProductRagDocService {
 
     void markSyncFailed(Long productId, String errorMessage);
 
+    /**
+     * 查询全部商品 RAG 文档状态（后台 RAG 运维用）。
+     */
+    List<ProductRagDoc> listAll();
 
 }
