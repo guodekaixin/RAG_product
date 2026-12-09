@@ -1,24 +1,45 @@
-{"query":"预算两千多的性价比手机","relevant":[1]}
-{"query":"拍照好的苹果手机","relevant":[3]}
-{"query":"支持卫星通信的华为手机","relevant":[2]}
-{"query":"轻薄商务笔记本","relevant":[4]}
-{"query":"苹果的轻薄笔记本","relevant":[5]}
-{"query":"头戴式主动降噪耳机","relevant":[6]}
-{"query":"便宜的真无线蓝牙耳机","relevant":[7]}
-{"query":"无线手持吸尘器除螨","relevant":[8]}
-{"query":"卧室用的空气净化器","relevant":[9]}
-{"query":"保暖的摇粒绒外套","relevant":[10]}
-{"query":"打游戏的高性价比手机","relevant":[1]}
-{"query":"商务出差用的笔记本","relevant":[4]}
-{"query":"续航长的苹果笔记本","relevant":[5]}
-{"query":"音质好的降噪耳机","relevant":[6]}
-{"query":"三百块钱以内的耳机","relevant":[7]}
-{"query":"打扫房间的清洁电器","relevant":[8]}
-{"query":"改善室内空气的设备","relevant":[9]}
-{"query":"冬天穿的外套","relevant":[10]}
-{"query":"带灵动岛的拍照手机","relevant":[3]}
-{"query":"华为旗舰机","relevant":[2]}
-{"query":"适合办公的轻薄本","relevant":[4,5]}
-{"query":"蓝牙耳机推荐","relevant":[6,7]}
-{"query":"小米的智能家电","relevant":[9]}
-{"query":"苹果的全家桶产品","relevant":[3,5]}
+{"query":"骁龙8Gen2 2K直屏 高性价比手机","relevant":[1]}
+{"query":"麒麟芯片 卫星通信 华为手机","relevant":[2]}
+{"query":"灵动岛 A16 苹果手机","relevant":[3]}
+{"query":"碳纤维 商务笔记本","relevant":[4]}
+{"query":"MacBook Air M3 轻薄笔记本","relevant":[5]}
+{"query":"WH-1000XM5 头戴主动降噪","relevant":[6]}
+{"query":"半入耳 便宜 蓝牙耳机","relevant":[7]}
+{"query":"V12 无绳吸尘器 除螨","relevant":[8]}
+{"query":"空气净化器 高效过滤","relevant":[9]}
+{"query":"摇粒绒 保暖外套","relevant":[10]}
+{"query":"护眼屏 长续航 手机","relevant":[12]}
+{"query":"哈苏影像 百瓦快充 手机","relevant":[13]}
+{"query":"蔡司影像 拍照手机","relevant":[14]}
+{"query":"小屏直屏旗舰手机","relevant":[15]}
+{"query":"骁龙8Gen3 2K屏 手机","relevant":[16]}
+{"query":"realme 游戏 快充 手机","relevant":[17]}
+{"query":"千元机 大电池 手机","relevant":[18]}
+{"query":"时尚影像 卫星通信 华为手机","relevant":[19]}
+{"query":"屏下摄像头 游戏手机","relevant":[20]}
+{"query":"3.1K触控屏 轻薄本","relevant":[21]}
+{"query":"窄边框 轻薄商务本","relevant":[22]}
+{"query":"高刷新率 游戏笔记本 独显","relevant":[23]}
+{"query":"惠普 商务办公本 长续航","relevant":[24]}
+{"query":"16英寸大屏 高性价比 笔记本","relevant":[25]}
+{"query":"专业剪辑 苹果笔记本","relevant":[26]}
+{"query":"苹果 真无线 主动降噪 耳机","relevant":[27]}
+{"query":"华为 真无线 主动降噪 耳机","relevant":[28]}
+{"query":"便宜 头戴 主动降噪 耳机","relevant":[29]}
+{"query":"有线 高保真 头戴耳机","relevant":[30]}
+{"query":"索尼 降噪豆 真无线耳机","relevant":[31]}
+{"query":"骨传导 运动 不入耳 耳机","relevant":[32]}
+{"query":"扫拖一体 激光导航 扫地机器人","relevant":[33]}
+{"query":"自动集尘 扫地机器人","relevant":[34]}
+{"query":"高速 护发 吹风机","relevant":[35]}
+{"query":"一级能效 变频空调","relevant":[36]}
+{"query":"智能预约 电饭煲","relevant":[37]}
+{"query":"声波 电动牙刷","relevant":[38]}
+{"query":"防水防风 冲锋衣","relevant":[39]}
+{"query":"轻薄保暖 羽绒服","relevant":[40]}
+{"query":"缓震 跑步鞋","relevant":[41]}
+{"query":"运动休闲 卫衣","relevant":[42]}
+{"query":"主动降噪耳机","relevant":[6,27,28,29,31]}
+{"query":"小米的智能家电","relevant":[9,33,37]}
+{"query":"头戴式耳机","relevant":[6,29,30]}
+{"query":"商务办公笔记本","relevant":[4,22,24]}
