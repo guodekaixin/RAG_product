@@ -9,6 +9,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import java.util.List;
 
 
@@ -122,6 +123,12 @@ public class ProductRagDocServiceImpl implements ProductRagDocService {
 
         // 执行更新操作
         productRagDocMapper.updateById(doc);
+
+        // 显式清空 last_error：MyBatis-Plus 默认忽略 null 字段，需用 UpdateWrapper 才能置空
+        productRagDocMapper.update(null,
+                new LambdaUpdateWrapper<ProductRagDoc>()
+                        .eq(ProductRagDoc::getProductId, productId)
+                        .set(ProductRagDoc::getLastError, null));
     }
 
     /**

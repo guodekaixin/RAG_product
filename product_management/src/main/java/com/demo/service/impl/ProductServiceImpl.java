@@ -14,7 +14,7 @@ import org.springframework.cache.annotation.Caching;
 import static com.demo.common.CacheNames.PRODUCT_PAGE;
 import static com.demo.common.CacheNames.PRODUCT_DETAIL;
 import com.demo.service.ProductRagPrepareService;
-import com.demo.service.ProductRagSyncService;
+import com.demo.rag.RagSyncAsyncService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.demo.rag.client.RagSyncClient;
@@ -36,16 +36,16 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductMapper productMapper;
     private final ProductRagPrepareService productRagPrepareService;
-    private final ProductRagSyncService productRagSyncService;
+    private final RagSyncAsyncService ragSyncAsyncService;
     private final RagSyncClient ragSyncClient;
 
     public ProductServiceImpl(ProductMapper productMapper,
                               ProductRagPrepareService productRagPrepareService,
-                              ProductRagSyncService productRagSyncService,
+                              RagSyncAsyncService ragSyncAsyncService,
                               RagSyncClient ragSyncClient) {
         this.productMapper = productMapper;
         this.productRagPrepareService = productRagPrepareService;
-        this.productRagSyncService = productRagSyncService;
+        this.ragSyncAsyncService = ragSyncAsyncService;
         this.ragSyncClient = ragSyncClient;
     }
     /**
@@ -231,11 +231,8 @@ public class ProductServiceImpl implements ProductService {
      * 3. 失败原因交给 ProductRagSyncService / 日志记录
      */
     private void syncProductToRagQuietly(Long productId) {
-        try {
-            productRagSyncService.syncProduct(productId);
-        } catch (Exception e) {
-            log.warn("商品 RAG 同步异常，productId={}", productId, e);
-        }
+        // 异步执行，商品保存/修改不等待 RAG 同步完成
+        ragSyncAsyncService.syncProductAsync(productId);
     }
     /**
      * 尝试从 Qdrant 删除商品 point。

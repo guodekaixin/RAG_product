@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import com.demo.service.ProductRagPrepareService;
 import java.util.List;
-import com.demo.service.ProductRagSyncService;
+import com.demo.rag.RagSyncAsyncService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import static com.demo.common.CacheNames.*;
@@ -28,16 +28,16 @@ public class CategoryServiceImpl implements CategoryService {
     private final ProductMapper productMapper;
     private final ProductRagPrepareService productRagPrepareService;
     private static final Logger log = LoggerFactory.getLogger(CategoryServiceImpl.class);
-    private final ProductRagSyncService productRagSyncService;
+    private final RagSyncAsyncService ragSyncAsyncService;
 
     public CategoryServiceImpl(CategoryMapper categoryMapper,
                                ProductMapper productMapper,
                                ProductRagPrepareService productRagPrepareService,
-                               ProductRagSyncService productRagSyncService) {
+                               RagSyncAsyncService ragSyncAsyncService) {
         this.categoryMapper = categoryMapper;
         this.productMapper = productMapper;
         this.productRagPrepareService = productRagPrepareService;
-        this.productRagSyncService = productRagSyncService;
+        this.ragSyncAsyncService = ragSyncAsyncService;
     }
 
     /**
@@ -167,12 +167,7 @@ public class CategoryServiceImpl implements CategoryService {
      * 2. 某个商品同步失败，不影响其他商品继续同步
      */
     private void syncProductsToRagQuietly(List<Long> productIds) {
-        for (Long productId : productIds) {
-            try {
-                productRagSyncService.syncProduct(productId);
-            } catch (Exception e) {
-                log.warn("分类变更后商品 RAG 同步异常，productId={}", productId, e);
-            }
-        }
+        // 异步执行，分类修改不等待全部商品同步完成
+        ragSyncAsyncService.syncProductsAsync(productIds);
     }
 }

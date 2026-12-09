@@ -60,3 +60,5 @@ rag:
   answer-stream-path: /api/rag/answer/stream
   connect-timeout-ms: 3000
   read-timeout-ms: 10000
+  retry-interval-ms: 60000
+  retry-initial-delay-ms: 30000
