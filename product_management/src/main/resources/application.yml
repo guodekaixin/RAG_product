@@ -34,6 +34,11 @@ spring:
   cache:
     type: redis
     cache-names: categoryList,productDetail,productPage
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
 
 jwt:
   secret-key: ${JWT_SECRET:dev-secret-change-me-0123456789abcdef}
