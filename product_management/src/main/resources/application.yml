@@ -12,7 +12,7 @@ spring:
   datasource:
     url: jdbc:mysql://localhost:3306/fullstack_demo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
     username: root
-    password: 123456
+    password: ${DB_PASSWORD:123456}
     driver-class-name: com.mysql.cj.jdbc.Driver
   servlet:
     multipart:
@@ -36,7 +36,7 @@ spring:
     cache-names: categoryList,productDetail,productPage
 
 jwt:
-  secret-key: demo-backend-jwt-secret-key-at-least-32-bytes-long
+  secret-key: ${JWT_SECRET:dev-only-jwt-secret-change-me-0123456789abcdef}
   expire-seconds: 86400
   issuer: demo-backend
 
@@ -62,3 +62,19 @@ rag:
   read-timeout-ms: 10000
   retry-interval-ms: 60000
   retry-initial-delay-ms: 30000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: demo-backend
+
+logging:
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [trace=%X{traceId:-}] %logger{20} - %msg%n"

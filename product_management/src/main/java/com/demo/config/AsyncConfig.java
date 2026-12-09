@@ -28,6 +28,20 @@ public class AsyncConfig {
         executor.setMaxPoolSize(4);
         executor.setQueueCapacity(200);
         executor.setThreadNamePrefix("rag-sync-");
+        // 把调用线程的 MDC（含 traceId）带到异步线程，保证异步日志可追踪
+        executor.setTaskDecorator(runnable -> {
+            java.util.Map<String, String> context = org.slf4j.MDC.getCopyOfContextMap();
+            return () -> {
+                if (context != null) {
+                    org.slf4j.MDC.setContextMap(context);
+                }
+                try {
+                    runnable.run();
+                } finally {
+                    org.slf4j.MDC.clear();
+                }
+            };
+        });
         executor.initialize();
         return executor;
     }

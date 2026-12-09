@@ -56,7 +56,11 @@ public class WebConfig implements WebMvcConfigurer {
                         "/users/login",
                         "/hello",
                         "/uploads/**",
-                        "/api/cache/simple-status"
+                        "/api/cache/simple-status",
+                        "/actuator/**",
+                        "/v3/api-docs/**",
+                        "/swagger-ui/**",
+                        "/swagger-ui.html"
                 );
     }
     /**
