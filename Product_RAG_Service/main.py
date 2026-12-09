@@ -9,7 +9,7 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException
 from db import find_product_rag_doc
 from embedding_service import EMBEDDING_MODEL
-from prompt_builder import build_prompt
+from prompt_builder import build_messages, build_prompt
 from qdrant_store import delete_product_point, retrieve_source_texts, search_product_docs, upsert_product_doc
 
 # FastAPI 应用对象，相当于这个 Python 服务的入口
@@ -18,6 +18,31 @@ app = FastAPI(title="Product RAG Service")
 # 本地 Ollama 服务地址与生成模型，可通过 .env 覆盖
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
+
+
+def _condense_query(history, query):
+    """
+    多轮查询改写：结合历史把追问改写成独立、完整的检索查询，提升多轮检索相关性。
+    无 history 或改写失败时退回原 query。
+    """
+    if not history:
+        return query
+    msgs = list(history) + [{
+        "role": "user",
+        "content": "请结合上面的对话，把下面这个问题改写成一个独立、完整、可直接用于商品检索的中文查询，只输出改写后的查询，不要解释：\n" + query,
+    }]
+    try:
+        resp = requests.post(
+            f"{OLLAMA_URL}/api/chat",
+            json={"model": OLLAMA_MODEL, "messages": msgs, "stream": False},
+            timeout=30,
+        )
+        if resp.status_code == 200:
+            text = ((resp.json().get("message") or {}).get("content") or "").strip()
+            return text or query
+    except requests.RequestException:
+        pass
+    return query
 
 
 class RagSyncProductRequest(BaseModel):
@@ -48,6 +73,8 @@ class RagSearchRequestModel(BaseModel):
     roleCode: str = "USER"
     topK: int = 5
     minScore: float = 0.0
+    # 多轮对话历史：[{"role":"user"/"assistant","content":...}]，可选（null 等价于空）
+    history: list[dict] | None = None
 
 
 class RagDeleteProductRequest(BaseModel):
@@ -143,8 +170,9 @@ def answer_products(request: RagSearchRequestModel):
     if not query:
         return {"success": False, "message": "搜索关键词不能为空", "query": request.query, "answer": "", "sources": []}
 
+    search_query = _condense_query(request.history, query)
     try:
-        items = search_product_docs(query, request.roleCode, request.topK, request.minScore)
+        items = search_product_docs(search_query, request.roleCode, request.topK, request.minScore)
     except Exception as e:
         return {"success": False, "message": f"检索失败：{e}", "query": query, "answer": "", "sources": []}
 
@@ -152,16 +180,16 @@ def answer_products(request: RagSearchRequestModel):
     if not items:
         return {"success": True, "message": "未找到相关商品，无法生成回答", "query": query, "answer": "", "sources": sources}
 
-    # 根据命中的商品 ID 取回商品标准文本，拼成 prompt
+    # 根据命中的商品 ID 取回商品标准文本，拼成多轮 messages
     texts = retrieve_source_texts([it["productId"] for it in items])
-    prompt = build_prompt(query, items, texts)
+    messages = build_messages(query, items, texts, request.history)
 
     try:
         resp = requests.post(
             f"{OLLAMA_URL}/api/chat",
             json={
                 "model": OLLAMA_MODEL,
-                "messages": [{"role": "user", "content": prompt}],
+                "messages": messages,
                 "stream": False,
             },
             timeout=60,
@@ -176,10 +204,9 @@ def answer_products(request: RagSearchRequestModel):
     return {"success": True, "message": "生成成功", "query": query, "answer": answer, "sources": sources}
 
 
-@app.get("/api/rag/answer/stream")
-def answer_stream(query: str, roleCode: str = "USER", topK: int = 5, minScore: float = 0.0):
+def _stream_events(query, role_code, top_k, min_score, history):
     """
-    流式生成接口（SSE）。
+    SSE 事件生成器（支持多轮）。
 
     事件序列：
     - event: sources  data: [{productId, score}...]
@@ -187,63 +214,72 @@ def answer_stream(query: str, roleCode: str = "USER", topK: int = 5, minScore: f
     - event: done
     - event: error    data: "错误信息"
     """
-    def event_stream():
-        q = (query or "").strip()
-        if not q:
-            yield "event: error\ndata: \"搜索关键词不能为空\"\n\n"
-            return
+    q = (query or "").strip()
+    if not q:
+        yield "event: error\ndata: \"搜索关键词不能为空\"\n\n"
+        return
 
-        try:
-            items = search_product_docs(q, roleCode, topK, minScore)
-        except Exception as e:
-            yield f"event: error\ndata: {json.dumps(f'检索失败：{e}', ensure_ascii=False)}\n\n"
-            return
+    search_query = _condense_query(history, q)
+    try:
+        items = search_product_docs(search_query, role_code, top_k, min_score)
+    except Exception as e:
+        yield f"event: error\ndata: {json.dumps(f'检索失败：{e}', ensure_ascii=False)}\n\n"
+        return
 
-        sources = [{"productId": it["productId"], "score": it["score"]} for it in items]
-        yield f"event: sources\ndata: {json.dumps(sources, ensure_ascii=False)}\n\n"
+    sources = [{"productId": it["productId"], "score": it["score"]} for it in items]
+    yield f"event: sources\ndata: {json.dumps(sources, ensure_ascii=False)}\n\n"
 
-        if not items:
-            yield "event: done\ndata: {}\n\n"
-            return
-
-        texts = retrieve_source_texts([it["productId"] for it in items])
-        prompt = build_prompt(q, items, texts)
-
-        try:
-            resp = requests.post(
-                f"{OLLAMA_URL}/api/chat",
-                json={
-                    "model": OLLAMA_MODEL,
-                    "messages": [{"role": "user", "content": prompt}],
-                    "stream": True,
-                },
-                stream=True,
-                timeout=120,
-            )
-        except requests.RequestException as e:
-            yield f"event: error\ndata: {json.dumps(f'LLM 服务不可用：{e}', ensure_ascii=False)}\n\n"
-            return
-
-        if resp.status_code != 200:
-            yield f"event: error\ndata: {json.dumps(f'LLM 服务返回 {resp.status_code}', ensure_ascii=False)}\n\n"
-            return
-
-        for line in resp.iter_lines(decode_unicode=False):
-            if not line:
-                continue
-            try:
-                obj = json.loads(line.decode("utf-8") if isinstance(line, bytes) else line)
-            except Exception:
-                continue
-            chunk = (obj.get("message") or {}).get("content") or ""
-            if chunk:
-                yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
-            if obj.get("done"):
-                break
-
+    if not items:
         yield "event: done\ndata: {}\n\n"
+        return
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    texts = retrieve_source_texts([it["productId"] for it in items])
+    messages = build_messages(q, items, texts, history)
+
+    try:
+        resp = requests.post(
+            f"{OLLAMA_URL}/api/chat",
+            json={"model": OLLAMA_MODEL, "messages": messages, "stream": True},
+            stream=True,
+            timeout=120,
+        )
+    except requests.RequestException as e:
+        yield f"event: error\ndata: {json.dumps(f'LLM 服务不可用：{e}', ensure_ascii=False)}\n\n"
+        return
+
+    if resp.status_code != 200:
+        yield f"event: error\ndata: {json.dumps(f'LLM 服务返回 {resp.status_code}', ensure_ascii=False)}\n\n"
+        return
+
+    for line in resp.iter_lines(decode_unicode=False):
+        if not line:
+            continue
+        try:
+            obj = json.loads(line.decode("utf-8") if isinstance(line, bytes) else line)
+        except Exception:
+            continue
+        chunk = (obj.get("message") or {}).get("content") or ""
+        if chunk:
+            yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
+        if obj.get("done"):
+            break
+
+    yield "event: done\ndata: {}\n\n"
+
+
+@app.get("/api/rag/answer/stream")
+def answer_stream_get(query: str, roleCode: str = "USER", topK: int = 5, minScore: float = 0.0):
+    """流式生成接口（GET，单轮，向后兼容）。"""
+    return StreamingResponse(_stream_events(query, roleCode, topK, minScore, []), media_type="text/event-stream")
+
+
+@app.post("/api/rag/answer/stream")
+def answer_stream_post(request: RagSearchRequestModel):
+    """流式生成接口（POST，支持多轮 history）。"""
+    return StreamingResponse(
+        _stream_events(request.query, request.roleCode, request.topK, request.minScore, request.history),
+        media_type="text/event-stream",
+    )
 
 
 @app.post("/api/rag/delete/product")

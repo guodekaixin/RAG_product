@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 /**
  * RAG 生成请求 DTO。
  *
@@ -35,4 +37,7 @@ public class RagAnswerRequest {
      * 最低相似度阈值。
      */
     private Double minScore;
+
+    /** 多轮对话历史（可选） */
+    private List<RagChatMessage> history;
 }

@@ -1,9 +1,11 @@
 package com.demo.service;
 
 import com.demo.rag.dto.RagAnswerResponse;
+import com.demo.rag.dto.RagChatMessage;
 import com.demo.rag.dto.RagProductSearchResponse;
 
 import java.io.InputStream;
+import java.util.List;
 
 /**
  * 商品 RAG 搜索服务。
@@ -23,7 +25,18 @@ public interface ProductRagSearchService {
     RagAnswerResponse answerProduct(String query, Integer topK, Double minScore);
 
     /**
+     * 检索增强生成（支持多轮历史）。
+     */
+    RagAnswerResponse answerProduct(String query, Integer topK, Double minScore, List<RagChatMessage> history);
+
+    /**
      * 流式检索增强生成：返回 SSE 字节流（调用方负责关闭）。
      */
     InputStream streamAnswer(String query, String roleCode, Integer topK, Double minScore);
+
+    /**
+     * 流式检索增强生成（支持多轮历史）。
+     */
+    InputStream streamAnswerPost(String query, String roleCode, Integer topK, Double minScore,
+                                 List<RagChatMessage> history);
 }

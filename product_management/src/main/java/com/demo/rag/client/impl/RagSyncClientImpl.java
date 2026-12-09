@@ -4,6 +4,7 @@ import com.demo.config.properties.RagProperties;
 import com.demo.rag.client.RagSyncClient;
 import com.demo.rag.dto.RagAnswerRequest;
 import com.demo.rag.dto.RagAnswerResponse;
+import com.demo.rag.dto.RagChatMessage;
 import com.demo.rag.dto.RagSyncCategoryRequest;
 import com.demo.rag.dto.RagSyncProductRequest;
 import com.demo.rag.dto.RagSyncResponse;
@@ -14,11 +15,16 @@ import com.demo.rag.dto.RagSearchRequest;
 import com.demo.rag.dto.RagSearchResponse;
 import com.demo.rag.dto.RagDeleteProductRequest;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * RAG 同步客户端实现
@@ -237,12 +243,18 @@ public class RagSyncClientImpl implements RagSyncClient {
      */
     @Override
     public RagAnswerResponse answerProduct(String query, String roleCode, Integer topK, Double minScore) {
+        return answerProduct(query, roleCode, topK, minScore, null);
+    }
+
+    @Override
+    public RagAnswerResponse answerProduct(String query, String roleCode, Integer topK, Double minScore,
+                                           java.util.List<RagChatMessage> history) {
         if (!ragProperties.isEnabled()) {
             return answerFailed("RAG 功能未启用");
         }
 
         try {
-            RagAnswerRequest request = new RagAnswerRequest(query, roleCode, topK, minScore);
+            RagAnswerRequest request = new RagAnswerRequest(query, roleCode, topK, minScore, history);
 
             RagAnswerResponse response = restClient.post()
                     .uri(ragProperties.getAnswerPath())
@@ -292,6 +304,38 @@ public class RagSyncClientImpl implements RagSyncClient {
             connection.setConnectTimeout(ragProperties.getConnectTimeoutMs());
             connection.setReadTimeout(0); // 流式读取不设超时
             connection.setRequestProperty("Accept", "text/event-stream");
+            return connection.getInputStream();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Override
+    public InputStream streamAnswerPost(String query, String roleCode, Integer topK, Double minScore,
+                                        java.util.List<RagChatMessage> history) {
+        if (!ragProperties.isEnabled()) {
+            return null;
+        }
+        try {
+            Map<String, Object> body = new HashMap<>();
+            body.put("query", query);
+            body.put("roleCode", roleCode == null ? "USER" : roleCode);
+            body.put("topK", topK == null ? 5 : topK);
+            body.put("minScore", minScore == null ? 0.0 : minScore);
+            body.put("history", history == null ? Collections.emptyList() : history);
+            byte[] payload = new ObjectMapper().writeValueAsBytes(body);
+
+            String url = ragProperties.getServiceBaseUrl() + ragProperties.getAnswerStreamPath();
+            HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+            connection.setConnectTimeout(ragProperties.getConnectTimeoutMs());
+            connection.setReadTimeout(0);
+            connection.setRequestProperty("Content-Type", "application/json");
+            connection.setRequestProperty("Accept", "text/event-stream");
+            try (OutputStream os = connection.getOutputStream()) {
+                os.write(payload);
+            }
             return connection.getInputStream();
         } catch (Exception e) {
             return null;

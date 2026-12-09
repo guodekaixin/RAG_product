@@ -6,9 +6,6 @@ def build_prompt(query: str, items: list, texts: dict) -> str:
     1. 只依据给定商品信息作答，不编造；
     2. 中文简洁；
     3. 末尾用 [1][2] 列出引用编号，且编号必须来自下面清单。
-
-    items: search_product_docs 的返回（含 productId/score）
-    texts: retrieve_source_texts 返回的 {productId: sourceText}
     """
     blocks = []
     for idx, item in enumerate(items, start=1):
@@ -22,3 +19,18 @@ def build_prompt(query: str, items: list, texts: dict) -> str:
         "用中文简洁回答，并在末尾用 [1][2] 的形式列出你引用的商品编号，编号必须来自下面清单。\n\n"
         f"【商品信息】\n{context}\n\n【用户问题】\n{query}"
     )
+
+
+def build_messages(query: str, items: list, texts: dict, history: list | None = None) -> list:
+    """
+    构造多轮对话 messages：历史(user/assistant) + 当前"带检索上下文的用户消息"。
+    history 形如 [{"role":"user","content":...},{"role":"assistant","content":...}, ...]
+    """
+    messages = []
+    for msg in (history or []):
+        role = (msg.get("role") or "").strip()
+        content = msg.get("content") or ""
+        if role in ("user", "assistant") and content:
+            messages.append({"role": role, "content": content})
+    messages.append({"role": "user", "content": build_prompt(query, items, texts)})
+    return messages

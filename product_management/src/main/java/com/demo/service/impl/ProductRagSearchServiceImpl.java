@@ -2,6 +2,7 @@ package com.demo.service.impl;
 
 import com.demo.rag.client.RagSyncClient;
 import com.demo.rag.dto.RagAnswerResponse;
+import com.demo.rag.dto.RagChatMessage;
 import com.demo.rag.dto.RagProductSearchItem;
 import com.demo.rag.dto.RagProductSearchResponse;
 
@@ -129,5 +130,17 @@ public class ProductRagSearchServiceImpl implements ProductRagSearchService {
     @Override
     public InputStream streamAnswer(String query, String roleCode, Integer topK, Double minScore) {
         return ragSyncClient.streamAnswer(query, roleCode, topK, minScore);
+    }
+
+    @Override
+    public RagAnswerResponse answerProduct(String query, Integer topK, Double minScore, List<RagChatMessage> history) {
+        String roleCode = UserContext.getRoleCode();
+        return ragSyncClient.answerProduct(query, roleCode, topK, minScore, history);
+    }
+
+    @Override
+    public InputStream streamAnswerPost(String query, String roleCode, Integer topK, Double minScore,
+                                        List<RagChatMessage> history) {
+        return ragSyncClient.streamAnswerPost(query, roleCode, topK, minScore, history);
     }
 }

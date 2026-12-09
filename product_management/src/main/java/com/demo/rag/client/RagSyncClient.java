@@ -1,6 +1,7 @@
 package com.demo.rag.client;
 
 import com.demo.rag.dto.RagAnswerResponse;
+import com.demo.rag.dto.RagChatMessage;
 import com.demo.rag.dto.RagSearchResponse;
 import com.demo.rag.dto.RagSyncResponse;
 
@@ -42,7 +43,19 @@ public interface RagSyncClient {
     RagAnswerResponse answerProduct(String query, String roleCode, Integer topK, Double minScore);
 
     /**
+     * 检索增强生成（支持多轮历史）。
+     */
+    RagAnswerResponse answerProduct(String query, String roleCode, Integer topK, Double minScore,
+                                    java.util.List<RagChatMessage> history);
+
+    /**
      * 流式检索增强生成：返回 SSE 字节流（调用方负责关闭）。
      */
     InputStream streamAnswer(String query, String roleCode, Integer topK, Double minScore);
+
+    /**
+     * 流式检索增强生成（支持多轮历史）：POST JSON 到 FastAPI。
+     */
+    InputStream streamAnswerPost(String query, String roleCode, Integer topK, Double minScore,
+                                 java.util.List<RagChatMessage> history);
 }
