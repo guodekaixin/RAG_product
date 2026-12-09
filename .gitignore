@@ -1,0 +1,50 @@
+# ===== 虚拟环境 =====
+.venv/
+venv/
+ENV/
+env/
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ===== 环境变量 / 密钥 =====
+.env
+.env.local
+.env.*.local
+
+# ===== Java / Maven =====
+target/
+*.class
+
+# ===== IDE =====
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.classpath
+.project
+
+# ===== 日志 =====
+*.log
+
+# ===== 上传文件 =====
+product_management/uploads/
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 打包 / 临时产物 =====
+*.zip
+tmp/
+tmp_*/

@@ -1,12 +1,20 @@
+import os
+
+import requests
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 from fastapi import FastAPI, HTTPException
 from db import find_product_rag_doc
-from qdrant_store import upsert_product_doc
+from embedding_service import EMBEDDING_MODEL
+from qdrant_store import delete_product_point, retrieve_source_texts, search_product_docs, upsert_product_doc
 
 # FastAPI 应用对象，相当于这个 Python 服务的入口
 app = FastAPI(title="Product RAG Service")
+
+# 本地 Ollama 服务地址与生成模型，可通过 .env 覆盖
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b-instruct")
 
 
 class RagSyncProductRequest(BaseModel):
@@ -26,6 +34,25 @@ class RagSyncResponse(BaseModel):
     message: str
     qdrantPointId: Optional[str] = None
     embeddingModel: Optional[str] = None
+
+
+class RagSearchRequestModel(BaseModel):
+    """
+    接收 Spring Boot 发来的语义搜索请求。
+    字段名要和 Java 后端 RagSearchRequest 保持一致：query/roleCode/topK/minScore。
+    """
+    query: str
+    roleCode: str = "USER"
+    topK: int = 5
+    minScore: float = 0.0
+
+
+class RagDeleteProductRequest(BaseModel):
+    """
+    接收 Spring Boot 发来的商品向量删除请求。
+    字段名 productId 要和 Java 后端 RagDeleteProductRequest 保持一致。
+    """
+    productId: int
 
 
 @app.get("/health")
@@ -61,8 +88,120 @@ def sync_product(request: RagSyncProductRequest):
         success=True,
         message=f"商品 {request.productId} 已写入 Qdrant",
         qdrantPointId=point_id,
-        embeddingModel="mock-hash-vector-v1"
+        embeddingModel=EMBEDDING_MODEL
     )
+
+
+@app.post("/api/rag/search")
+def search_products(request: RagSearchRequestModel):
+    """
+    语义检索接口。
+
+    根据用户查询在 Qdrant 中做向量检索，返回相关商品 ID、相似度分数和可见范围。
+    """
+    query = (request.query or "").strip()
+    if not query:
+        return {
+            "success": False,
+            "message": "搜索关键词不能为空",
+            "query": request.query,
+            "minScore": request.minScore,
+            "items": [],
+        }
+
+    try:
+        items = search_product_docs(query, request.roleCode, request.topK, request.minScore)
+        return {
+            "success": True,
+            "message": f"找到 {len(items)} 条相关商品",
+            "query": query,
+            "minScore": request.minScore,
+            "items": items,
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"搜索失败：{e}",
+            "query": query,
+            "minScore": request.minScore,
+            "items": [],
+        }
+
+
+@app.post("/api/rag/answer")
+def answer_products(request: RagSearchRequestModel):
+    """
+    检索增强生成接口。
+
+    先检索相关商品，把商品标准文本拼成上下文交给本地 Ollama 生成中文答案；
+    LLM 不可用时降级返回 success=False，不影响商品主流程。
+    """
+    query = (request.query or "").strip()
+    if not query:
+        return {"success": False, "message": "搜索关键词不能为空", "query": request.query, "answer": "", "sources": []}
+
+    try:
+        items = search_product_docs(query, request.roleCode, request.topK, request.minScore)
+    except Exception as e:
+        return {"success": False, "message": f"检索失败：{e}", "query": query, "answer": "", "sources": []}
+
+    sources = [{"productId": it["productId"], "score": it["score"]} for it in items]
+    if not items:
+        return {"success": True, "message": "未找到相关商品，无法生成回答", "query": query, "answer": "", "sources": sources}
+
+    # 根据命中的商品 ID 取回商品标准文本，作为 LLM 上下文
+    texts = retrieve_source_texts([it["productId"] for it in items])
+
+    context_blocks = []
+    for idx, it in enumerate(items, start=1):
+        pid = it["productId"]
+        text = texts.get(int(pid), "")
+        context_blocks.append(f"[{idx}] 商品ID {pid}（相似度 {it['score']:.3f}）:\n{text}")
+    context_block = "\n\n".join(context_blocks)
+
+    prompt = (
+        "你是商品导购助手。只能依据下面提供的商品信息回答用户问题，"
+        "不要编造不存在的商品或参数。用中文简洁回答，并在末尾用 [1][2] 的形式列出你引用的商品编号。\n\n"
+        f"【商品信息】\n{context_block}\n\n【用户问题】\n{query}"
+    )
+
+    try:
+        resp = requests.post(
+            f"{OLLAMA_URL}/api/chat",
+            json={
+                "model": OLLAMA_MODEL,
+                "messages": [{"role": "user", "content": prompt}],
+                "stream": False,
+            },
+            timeout=60,
+        )
+    except requests.RequestException as e:
+        return {"success": False, "message": f"LLM 服务不可用：{e}", "query": query, "answer": "", "sources": sources}
+
+    if resp.status_code != 200:
+        return {"success": False, "message": f"LLM 服务返回状态码 {resp.status_code}", "query": query, "answer": "", "sources": sources}
+
+    answer = ((resp.json().get("message") or {}).get("content") or "").strip()
+    return {"success": True, "message": "生成成功", "query": query, "answer": answer, "sources": sources}
+
+
+@app.post("/api/rag/delete/product")
+def delete_product(request: RagDeleteProductRequest):
+    """
+    删除商品向量接口。
+
+    point id 就是 product_id；删除幂等，商品不存在也不报错。
+    """
+    try:
+        delete_product_point(request.productId)
+        return RagSyncResponse(
+            success=True,
+            message=f"商品 {request.productId} 的向量已删除",
+            qdrantPointId=str(request.productId),
+        )
+    except Exception as e:
+        return RagSyncResponse(success=False, message=f"删除向量失败：{e}")
+
 
 @app.get("/debug/product-rag-doc/{product_id}")
 def debug_product_rag_doc(product_id: int):

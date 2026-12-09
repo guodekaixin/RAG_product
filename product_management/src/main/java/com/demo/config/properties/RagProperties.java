@@ -48,6 +48,11 @@ public class RagProperties {
     private String deleteProductPath = "/api/rag/delete/product";
 
     /**
+     * 检索增强生成接口路径。
+     */
+    private String answerPath = "/api/rag/answer";
+
+    /**
      * 连接超时，单位毫秒
      */
     private int connectTimeoutMs = 3000;

@@ -1,5 +1,6 @@
 package com.demo.rag.client;
 
+import com.demo.rag.dto.RagAnswerResponse;
 import com.demo.rag.dto.RagSearchResponse;
 import com.demo.rag.dto.RagSyncResponse;
 
@@ -32,4 +33,9 @@ public interface RagSyncClient {
      * 通知外部 RAG 服务删除单个商品 point。
      */
     RagSyncResponse deleteProduct(Long productId);
+
+    /**
+     * 调用外部 RAG 服务执行检索增强生成，返回答案和引用来源。
+     */
+    RagAnswerResponse answerProduct(String query, String roleCode, Integer topK, Double minScore);
 }

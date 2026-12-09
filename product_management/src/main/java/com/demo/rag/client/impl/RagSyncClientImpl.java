@@ -2,6 +2,8 @@ package com.demo.rag.client.impl;
 
 import com.demo.config.properties.RagProperties;
 import com.demo.rag.client.RagSyncClient;
+import com.demo.rag.dto.RagAnswerRequest;
+import com.demo.rag.dto.RagAnswerResponse;
 import com.demo.rag.dto.RagSyncCategoryRequest;
 import com.demo.rag.dto.RagSyncProductRequest;
 import com.demo.rag.dto.RagSyncResponse;
@@ -222,5 +224,43 @@ public class RagSyncClientImpl implements RagSyncClient {
         } catch (RestClientException e) {
             return RagSyncResponse.failed("调用 RAG 商品删除接口失败：" + e.getMessage());
         }
+    }
+
+    /**
+     * 检索增强生成：调用外部 RAG 服务返回答案和引用来源。
+     */
+    @Override
+    public RagAnswerResponse answerProduct(String query, String roleCode, Integer topK, Double minScore) {
+        if (!ragProperties.isEnabled()) {
+            return answerFailed("RAG 功能未启用");
+        }
+
+        try {
+            RagAnswerRequest request = new RagAnswerRequest(query, roleCode, topK, minScore);
+
+            RagAnswerResponse response = restClient.post()
+                    .uri(ragProperties.getAnswerPath())
+                    .body(request)
+                    .retrieve()
+                    .body(RagAnswerResponse.class);
+
+            if (response == null) {
+                return answerFailed("RAG 生成接口返回空响应");
+            }
+
+            return response;
+        } catch (RestClientException e) {
+            return answerFailed("调用 RAG 生成接口失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 构造生成失败的降级响应。
+     */
+    private RagAnswerResponse answerFailed(String message) {
+        RagAnswerResponse response = new RagAnswerResponse();
+        response.setSuccess(false);
+        response.setMessage(message);
+        return response;
     }
 }

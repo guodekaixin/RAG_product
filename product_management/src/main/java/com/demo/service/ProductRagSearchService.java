@@ -1,5 +1,6 @@
 package com.demo.service;
 
+import com.demo.rag.dto.RagAnswerResponse;
 import com.demo.rag.dto.RagProductSearchResponse;
 
 /**
@@ -13,4 +14,9 @@ import com.demo.rag.dto.RagProductSearchResponse;
 public interface ProductRagSearchService {
 
     RagProductSearchResponse searchProducts(String query, Integer topK, Double minScore);
+
+    /**
+     * 检索增强生成：返回中文答案和引用来源。
+     */
+    RagAnswerResponse answerProduct(String query, Integer topK, Double minScore);
 }

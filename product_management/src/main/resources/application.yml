@@ -56,5 +56,6 @@ rag:
   sync-category-path: /api/rag/sync/category
   search-path: /api/rag/search
   delete-product-path: /api/rag/delete/product
+  answer-path: /api/rag/answer
   connect-timeout-ms: 3000
   read-timeout-ms: 10000

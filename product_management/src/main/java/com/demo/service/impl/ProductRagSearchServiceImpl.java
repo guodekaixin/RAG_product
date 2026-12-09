@@ -1,6 +1,7 @@
 package com.demo.service.impl;
 
 import com.demo.rag.client.RagSyncClient;
+import com.demo.rag.dto.RagAnswerResponse;
 import com.demo.rag.dto.RagProductSearchItem;
 import com.demo.rag.dto.RagProductSearchResponse;
 import com.demo.rag.dto.RagSearchItem;
@@ -111,5 +112,15 @@ public class ProductRagSearchServiceImpl implements ProductRagSearchService {
         // 设置最终的商品搜索结果列表
         response.setItems(items);
         return response;
+    }
+
+    /**
+     * 检索增强生成：调用外部 RAG 服务，返回中文答案和引用来源。
+     */
+    @Override
+    public RagAnswerResponse answerProduct(String query, Integer topK, Double minScore) {
+        // 从用户上下文获取角色，交给 RAG 服务做可见性过滤
+        String roleCode = UserContext.getRoleCode();
+        return ragSyncClient.answerProduct(query, roleCode, topK, minScore);
     }
 }
