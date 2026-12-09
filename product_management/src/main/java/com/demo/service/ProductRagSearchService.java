@@ -3,6 +3,8 @@ package com.demo.service;
 import com.demo.rag.dto.RagAnswerResponse;
 import com.demo.rag.dto.RagProductSearchResponse;
 
+import java.io.InputStream;
+
 /**
  * 商品 RAG 搜索服务。
  *
@@ -19,4 +21,9 @@ public interface ProductRagSearchService {
      * 检索增强生成：返回中文答案和引用来源。
      */
     RagAnswerResponse answerProduct(String query, Integer topK, Double minScore);
+
+    /**
+     * 流式检索增强生成：返回 SSE 字节流（调用方负责关闭）。
+     */
+    InputStream streamAnswer(String query, String roleCode, Integer topK, Double minScore);
 }

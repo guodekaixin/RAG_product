@@ -1,12 +1,15 @@
+import json
 import os
 
 import requests
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import Optional
 from fastapi import FastAPI, HTTPException
 from db import find_product_rag_doc
 from embedding_service import EMBEDDING_MODEL
+from prompt_builder import build_prompt
 from qdrant_store import delete_product_point, retrieve_source_texts, search_product_docs, upsert_product_doc
 
 # FastAPI 应用对象，相当于这个 Python 服务的入口
@@ -149,21 +152,9 @@ def answer_products(request: RagSearchRequestModel):
     if not items:
         return {"success": True, "message": "未找到相关商品，无法生成回答", "query": query, "answer": "", "sources": sources}
 
-    # 根据命中的商品 ID 取回商品标准文本，作为 LLM 上下文
+    # 根据命中的商品 ID 取回商品标准文本，拼成 prompt
     texts = retrieve_source_texts([it["productId"] for it in items])
-
-    context_blocks = []
-    for idx, it in enumerate(items, start=1):
-        pid = it["productId"]
-        text = texts.get(int(pid), "")
-        context_blocks.append(f"[{idx}] 商品ID {pid}（相似度 {it['score']:.3f}）:\n{text}")
-    context_block = "\n\n".join(context_blocks)
-
-    prompt = (
-        "你是商品导购助手。只能依据下面提供的商品信息回答用户问题，"
-        "不要编造不存在的商品或参数。用中文简洁回答，并在末尾用 [1][2] 的形式列出你引用的商品编号。\n\n"
-        f"【商品信息】\n{context_block}\n\n【用户问题】\n{query}"
-    )
+    prompt = build_prompt(query, items, texts)
 
     try:
         resp = requests.post(
@@ -183,6 +174,76 @@ def answer_products(request: RagSearchRequestModel):
 
     answer = ((resp.json().get("message") or {}).get("content") or "").strip()
     return {"success": True, "message": "生成成功", "query": query, "answer": answer, "sources": sources}
+
+
+@app.get("/api/rag/answer/stream")
+def answer_stream(query: str, roleCode: str = "USER", topK: int = 5, minScore: float = 0.0):
+    """
+    流式生成接口（SSE）。
+
+    事件序列：
+    - event: sources  data: [{productId, score}...]
+    - data: "<内容片段>"（多次）
+    - event: done
+    - event: error    data: "错误信息"
+    """
+    def event_stream():
+        q = (query or "").strip()
+        if not q:
+            yield "event: error\ndata: \"搜索关键词不能为空\"\n\n"
+            return
+
+        try:
+            items = search_product_docs(q, roleCode, topK, minScore)
+        except Exception as e:
+            yield f"event: error\ndata: {json.dumps(f'检索失败：{e}', ensure_ascii=False)}\n\n"
+            return
+
+        sources = [{"productId": it["productId"], "score": it["score"]} for it in items]
+        yield f"event: sources\ndata: {json.dumps(sources, ensure_ascii=False)}\n\n"
+
+        if not items:
+            yield "event: done\ndata: {}\n\n"
+            return
+
+        texts = retrieve_source_texts([it["productId"] for it in items])
+        prompt = build_prompt(q, items, texts)
+
+        try:
+            resp = requests.post(
+                f"{OLLAMA_URL}/api/chat",
+                json={
+                    "model": OLLAMA_MODEL,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "stream": True,
+                },
+                stream=True,
+                timeout=120,
+            )
+        except requests.RequestException as e:
+            yield f"event: error\ndata: {json.dumps(f'LLM 服务不可用：{e}', ensure_ascii=False)}\n\n"
+            return
+
+        if resp.status_code != 200:
+            yield f"event: error\ndata: {json.dumps(f'LLM 服务返回 {resp.status_code}', ensure_ascii=False)}\n\n"
+            return
+
+        for line in resp.iter_lines(decode_unicode=False):
+            if not line:
+                continue
+            try:
+                obj = json.loads(line.decode("utf-8") if isinstance(line, bytes) else line)
+            except Exception:
+                continue
+            chunk = (obj.get("message") or {}).get("content") or ""
+            if chunk:
+                yield f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
+            if obj.get("done"):
+                break
+
+        yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
 @app.post("/api/rag/delete/product")

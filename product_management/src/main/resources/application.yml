@@ -57,5 +57,6 @@ rag:
   search-path: /api/rag/search
   delete-product-path: /api/rag/delete/product
   answer-path: /api/rag/answer
+  answer-stream-path: /api/rag/answer/stream
   connect-timeout-ms: 3000
   read-timeout-ms: 10000

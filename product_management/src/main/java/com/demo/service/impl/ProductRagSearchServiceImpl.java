@@ -4,6 +4,8 @@ import com.demo.rag.client.RagSyncClient;
 import com.demo.rag.dto.RagAnswerResponse;
 import com.demo.rag.dto.RagProductSearchItem;
 import com.demo.rag.dto.RagProductSearchResponse;
+
+import java.io.InputStream;
 import com.demo.rag.dto.RagSearchItem;
 import com.demo.rag.dto.RagSearchResponse;
 import com.demo.service.ProductRagSearchService;
@@ -122,5 +124,10 @@ public class ProductRagSearchServiceImpl implements ProductRagSearchService {
         // 从用户上下文获取角色，交给 RAG 服务做可见性过滤
         String roleCode = UserContext.getRoleCode();
         return ragSyncClient.answerProduct(query, roleCode, topK, minScore);
+    }
+
+    @Override
+    public InputStream streamAnswer(String query, String roleCode, Integer topK, Double minScore) {
+        return ragSyncClient.streamAnswer(query, roleCode, topK, minScore);
     }
 }

@@ -4,6 +4,8 @@ import com.demo.rag.dto.RagAnswerResponse;
 import com.demo.rag.dto.RagSearchResponse;
 import com.demo.rag.dto.RagSyncResponse;
 
+import java.io.InputStream;
+
 /**
  * RAG 同步客户端接口
  *
@@ -38,4 +40,9 @@ public interface RagSyncClient {
      * 调用外部 RAG 服务执行检索增强生成，返回答案和引用来源。
      */
     RagAnswerResponse answerProduct(String query, String roleCode, Integer topK, Double minScore);
+
+    /**
+     * 流式检索增强生成：返回 SSE 字节流（调用方负责关闭）。
+     */
+    InputStream streamAnswer(String query, String roleCode, Integer topK, Double minScore);
 }

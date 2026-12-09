@@ -14,6 +14,12 @@ import com.demo.rag.dto.RagSearchRequest;
 import com.demo.rag.dto.RagSearchResponse;
 import com.demo.rag.dto.RagDeleteProductRequest;
 
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+
 /**
  * RAG 同步客户端实现
  *
@@ -262,5 +268,33 @@ public class RagSyncClientImpl implements RagSyncClient {
         response.setSuccess(false);
         response.setMessage(message);
         return response;
+    }
+
+    /**
+     * 流式生成：直接打开到 FastAPI 的 SSE 连接，返回字节流，由 Controller 透传给前端。
+     * 失败返回 null，由调用方兜底。
+     */
+    @Override
+    public InputStream streamAnswer(String query, String roleCode, Integer topK, Double minScore) {
+        if (!ragProperties.isEnabled()) {
+            return null;
+        }
+        try {
+            String url = ragProperties.getServiceBaseUrl()
+                    + ragProperties.getAnswerStreamPath()
+                    + "?query=" + URLEncoder.encode(query == null ? "" : query, StandardCharsets.UTF_8)
+                    + "&roleCode=" + URLEncoder.encode(roleCode == null ? "USER" : roleCode, StandardCharsets.UTF_8)
+                    + "&topK=" + (topK == null ? 5 : topK)
+                    + "&minScore=" + (minScore == null ? 0.0 : minScore);
+
+            HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(ragProperties.getConnectTimeoutMs());
+            connection.setReadTimeout(0); // 流式读取不设超时
+            connection.setRequestProperty("Accept", "text/event-stream");
+            return connection.getInputStream();
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

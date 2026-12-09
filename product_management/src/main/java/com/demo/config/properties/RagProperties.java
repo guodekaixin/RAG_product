@@ -53,6 +53,11 @@ public class RagProperties {
     private String answerPath = "/api/rag/answer";
 
     /**
+     * 流式检索增强生成接口路径。
+     */
+    private String answerStreamPath = "/api/rag/answer/stream";
+
+    /**
      * 连接超时，单位毫秒
      */
     private int connectTimeoutMs = 3000;
