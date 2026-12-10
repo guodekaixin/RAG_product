@@ -286,6 +286,9 @@ export const apiService = {
     await call(service.put(`/address/${id}/default`))
     return true
   },
+  async regeo(lng, lat) {
+    return await call(service.get('/geo/regeo', { params: { lng, lat } }))
+  },
 
   // 订单
   async createOrder({ productId, quantity, addressId, remark }) {

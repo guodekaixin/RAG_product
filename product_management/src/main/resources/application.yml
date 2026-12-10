@@ -48,6 +48,10 @@ jwt:
 file:
   upload-path: ${FILE_UPLOAD_PATH:./uploads/}
 
+amap:
+  web-service-key: ${AMAP_WEB_SERVICE_KEY:}
+  reverse-geocode-url: https://restapi.amap.com/v3/geocode/regeo
+
 mybatis-plus:
   mapper-locations: classpath:/mapper/*.xml
   configuration:

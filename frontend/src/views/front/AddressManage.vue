@@ -6,7 +6,11 @@
         <input v-model="form.contactName" placeholder="收货人" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
         <input v-model="form.contactPhone" placeholder="电话" class="px-3 py-2 text-sm border border-slate-300 rounded-lg" />
       </div>
-      <input v-model="form.address" placeholder="详细地址" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+      <div class="flex gap-2">
+        <input v-model="form.address" placeholder="详细地址" class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <button @click="showMap = true" class="px-3 py-2 text-sm rounded-lg border border-indigo-200 text-indigo-600 hover:bg-indigo-50">地图选点</button>
+      </div>
+      <div v-if="form.latitude && form.longitude" class="text-xs text-slate-400">坐标：{{ form.longitude.toFixed(6) }}, {{ form.latitude.toFixed(6) }}</div>
       <div class="flex items-center gap-3">
         <label class="flex items-center gap-2 text-sm text-slate-600">
           <input v-model="form.isDefault" type="checkbox" :true-value="1" :false-value="0" /> 设为默认
@@ -32,6 +36,17 @@
         </div>
       </div>
     </div>
+
+    <!-- 地图选点弹窗 -->
+    <div v-if="showMap" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl p-5 w-full max-w-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-slate-900">地图选点</h3>
+          <button @click="showMap = false" class="text-slate-400 hover:text-slate-600">✕</button>
+        </div>
+        <MapPicker :lng="form.longitude" :lat="form.latitude" @pick="onPick" />
+      </div>
+    </div>
   </div>
 </template>
 
@@ -39,10 +54,20 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { apiService } from '@/api/realService'
+import MapPicker from '@/components/MapPicker.vue'
 
 const authStore = useAuthStore()
 const list = ref([])
-const form = reactive({ id: null, contactName: '', contactPhone: '', address: '', isDefault: 0 })
+const showMap = ref(false)
+const form = reactive({ id: null, contactName: '', contactPhone: '', address: '', isDefault: 0, latitude: null, longitude: null })
+
+function onPick({ lng, lat, address }) {
+  form.longitude = lng
+  form.latitude = lat
+  if (address) form.address = address
+  showMap.value = false
+  authStore.showToast('已填入地图地址')
+}
 
 async function load() {
   try {
@@ -58,6 +83,8 @@ function reset() {
   form.contactPhone = ''
   form.address = ''
   form.isDefault = 0
+  form.latitude = null
+  form.longitude = null
 }
 
 function edit(a) {
@@ -70,7 +97,14 @@ async function save() {
     return
   }
   try {
-    const body = { contactName: form.contactName, contactPhone: form.contactPhone, address: form.address, isDefault: form.isDefault }
+    const body = {
+      contactName: form.contactName,
+      contactPhone: form.contactPhone,
+      address: form.address,
+      isDefault: form.isDefault,
+      latitude: form.latitude,
+      longitude: form.longitude
+    }
     if (form.id) await apiService.updateAddress(form.id, body)
     else await apiService.addAddress(body)
     authStore.showToast('已保存')
