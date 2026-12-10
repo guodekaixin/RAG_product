@@ -18,6 +18,26 @@
       </div>
     </div>
 
+    <!-- AI 需求解析 -->
+    <div class="bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-xl border border-indigo-100 flex flex-wrap items-center gap-2">
+      <span class="text-xs font-medium text-indigo-700 shrink-0">AI 需求解析</span>
+      <input
+        v-model="aiQuery"
+        @keyup.enter="parseDemand"
+        type="text"
+        placeholder="用一句话说需求，如：200 元以内的土蜂蜜"
+        class="flex-1 min-w-[220px] px-3.5 py-2 text-sm border border-indigo-200 rounded-lg focus:outline-none focus:border-indigo-500"
+      />
+      <button
+        @click="parseDemand"
+        :disabled="aiLoading"
+        class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium rounded-lg"
+      >
+        {{ aiLoading ? '解析中...' : '解析并筛选' }}
+      </button>
+      <span v-if="aiReason" class="text-xs text-slate-600 w-full">{{ aiReason }}</span>
+    </div>
+
     <!-- 筛选栏 -->
     <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3">
       <select
@@ -216,6 +236,32 @@ async function fetchProducts() {
 function handleSearch() {
   page.value = 1
   fetchProducts()
+}
+
+const aiQuery = ref('')
+const aiLoading = ref(false)
+const aiReason = ref('')
+
+async function parseDemand() {
+  if (!aiQuery.value.trim()) return authStore.showToast('请先输入需求', 'warning')
+  aiLoading.value = true
+  try {
+    const res = await apiService.aiParseDemand(aiQuery.value)
+    filters.keyword = (res.keywords && res.keywords.length ? res.keywords.join(' ') : aiQuery.value) || ''
+    // 只采用叶子分类：一级分类直接过滤会漏掉子分类商品
+    const leaves = (categories.value || []).flatMap((t) => t.children || [])
+    if (res.categoryId && leaves.some((l) => String(l.id) === String(res.categoryId))) {
+      filters.categoryId = res.categoryId
+    } else {
+      filters.categoryId = ''
+    }
+    aiReason.value = res.reason ? `${res.reason}（已按关键词筛选）` : ''
+    handleSearch()
+  } catch (err) {
+    authStore.showToast(err.message, 'error')
+  } finally {
+    aiLoading.value = false
+  }
 }
 
 async function handleDelete(id) {

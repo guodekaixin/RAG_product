@@ -58,6 +58,7 @@ public class WebConfig implements WebMvcConfigurer {
                         "/users/register",
                         "/users/login",
                         "/captcha",
+                        "/ai/**",
                         "/hello",
                         "/uploads/**",
                         "/api/cache/simple-status",

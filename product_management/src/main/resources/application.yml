@@ -56,6 +56,12 @@ app:
   captcha:
     enabled: ${CAPTCHA_ENABLED:true}
 
+zhipu:
+  api-key: ${ZHIPU_API_KEY:}
+  base-url: ${ZHIPU_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
+  vision-model: ${ZHIPU_VISION_MODEL:glm-4v-flash}
+  text-model: ${ZHIPU_TEXT_MODEL:glm-4-flash}
+
 mybatis-plus:
   mapper-locations: classpath:/mapper/*.xml
   configuration:

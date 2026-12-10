@@ -44,6 +44,12 @@ public class LoginInterceptor implements HandlerInterceptor {
      */
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // 公开只读接口（游客可浏览商城）：有 token 就解析身份，没有也放行
+        if (isPublicRead(request)) {
+            tryFillContext(request);
+            return true;
+        }
+
         // 从请求头中获取 Authorization
         String authorization = request.getHeader("Authorization");
 
@@ -90,6 +96,43 @@ public class LoginInterceptor implements HandlerInterceptor {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "token 已失效，请重新登录");
         } catch (IllegalArgumentException e) {
             throw new BusinessException(ResultCode.UNAUTHORIZED, "token 无效");
+        }
+    }
+
+    /**
+     * 游客可访问的只读接口白名单（仅 GET）：
+     * 商品列表/详情/热门、分类，保证未登录也能逛商城。
+     */
+    private boolean isPublicRead(HttpServletRequest request) {
+        if (!"GET".equalsIgnoreCase(request.getMethod())) {
+            return false;
+        }
+        String uri = request.getRequestURI();
+        return uri.equals("/products")
+                || uri.equals("/products/hot")
+                || uri.matches("^/products/\\d+$")
+                || uri.equals("/categories")
+                || uri.startsWith("/categories/");
+    }
+
+    /** 可选身份解析：token 有效就写入上下文，无效则按游客继续 */
+    private void tryFillContext(HttpServletRequest request) {
+        String authorization = request.getHeader("Authorization");
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            return;
+        }
+        try {
+            Claims claims = jwtUtils.parseToken(authorization.substring(7));
+            Object userIdObj = claims.get("userId");
+            Object usernameObj = claims.get("username");
+            Object roleCodeObj = claims.get("roleCode");
+            if (userIdObj != null && usernameObj != null && roleCodeObj != null) {
+                UserContext.setUserId(Long.valueOf(userIdObj.toString()));
+                UserContext.setUsername(usernameObj.toString());
+                UserContext.setRoleCode(roleCodeObj.toString());
+            }
+        } catch (Exception ignored) {
+            // 游客访问：忽略无效 token
         }
     }
 

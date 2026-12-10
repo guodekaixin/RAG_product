@@ -70,6 +70,12 @@ export const apiService = {
   async getCaptcha() {
     return await call(service.get('/captcha'))
   },
+  async aiFillFromImage(image) {
+    return await call(service.post('/ai/fill-from-image', { image }))
+  },
+  async aiParseDemand(query) {
+    return await call(service.post('/ai/parse-demand', { query }))
+  },
 
   async register({ username, password, captchaId, captchaCode }) {
     if (!password || password.length < 6) throw new Error('密码不少于 6 位')
