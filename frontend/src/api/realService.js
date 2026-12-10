@@ -388,6 +388,9 @@ export const apiService = {
   async messageUnreadCount() {
     return await call(service.get('/message/unread-count'))
   },
+  async openMessageSession(productId) {
+    return await call(service.post('/message/session/open', { productId }))
+  },
 
   // 订单详情
   async orderDetail(id) {
@@ -425,5 +428,8 @@ export const apiService = {
   },
   async adminLogs({ page = 1, pageSize = 20 } = {}) {
     return await call(service.get('/admin/logs/page', { params: { pageNum: page, pageSize } }))
+  },
+  async categoryView() {
+    return await call(service.get('/admin/statistics/category-view'))
   }
 }

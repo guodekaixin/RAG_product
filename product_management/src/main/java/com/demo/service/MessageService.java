@@ -18,4 +18,6 @@ public interface MessageService {
     Long unreadCount(Long userId);
 
     List<java.util.Map<String, Object>> users(Long userId);
+
+    java.util.Map<String, Object> openSession(Long userId, Long productId);
 }

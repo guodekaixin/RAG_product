@@ -52,9 +52,11 @@
 
 <script setup>
 import { ref, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { apiService } from '@/api/realService'
 
+const route = useRoute()
 const authStore = useAuthStore()
 const conversationList = ref([])
 const conversations = conversationList
@@ -121,7 +123,16 @@ async function send() {
 onMounted(async () => {
   await loadMe()
   try { users.value = await apiService.messageUsers() } catch (e) { users.value = [] }
-  loadConversations()
+  await loadConversations()
+  if (route.query.peer) {
+    activePeer.value = {
+      peerId: Number(route.query.peer),
+      peerName: route.query.name || '卖家'
+    }
+    await loadMessages()
+    await apiService.markRead(activePeer.value.peerId)
+    loadConversations()
+  }
   timer = setInterval(() => {
     loadConversations()
     if (activePeer.value) loadMessages()

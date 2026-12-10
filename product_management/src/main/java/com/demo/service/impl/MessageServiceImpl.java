@@ -7,6 +7,7 @@ import com.demo.entity.Message;
 import com.demo.entity.User;
 import com.demo.exception.BusinessException;
 import com.demo.mapper.MessageMapper;
+import com.demo.mapper.ProductMapper;
 import com.demo.mapper.UserMapper;
 import com.demo.service.MessageService;
 import com.demo.vo.ConversationVO;
@@ -26,10 +27,12 @@ public class MessageServiceImpl implements MessageService {
 
     private final MessageMapper messageMapper;
     private final UserMapper userMapper;
+    private final ProductMapper productMapper;
 
-    public MessageServiceImpl(MessageMapper messageMapper, UserMapper userMapper) {
+    public MessageServiceImpl(MessageMapper messageMapper, UserMapper userMapper, ProductMapper productMapper) {
         this.messageMapper = messageMapper;
         this.userMapper = userMapper;
+        this.productMapper = productMapper;
     }
 
     @Override
@@ -128,6 +131,27 @@ public class MessageServiceImpl implements MessageService {
             m.put("name", StringUtils.hasText(u.getNickname()) ? u.getNickname() : u.getUsername());
             out.add(m);
         }
+        return out;
+    }
+
+    @Override
+    public Map<String, Object> openSession(Long userId, Long productId) {
+        com.demo.entity.Product product = productMapper.selectById(productId);
+        if (product == null || Integer.valueOf(1).equals(product.getDeleted())) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "商品不存在");
+        }
+        Long ownerId = product.getOwnerUserId();
+        if (ownerId == null) {
+            throw new BusinessException(ResultCode.ERROR, "该商品暂无卖家信息");
+        }
+        if (ownerId.equals(userId)) {
+            throw new BusinessException(ResultCode.ERROR, "不能和自己发起会话");
+        }
+        Map<String, Object> out = new HashMap<>();
+        out.put("peerId", ownerId);
+        out.put("peerName", nickname(ownerId));
+        out.put("productId", productId);
+        out.put("productName", product.getName());
         return out;
     }
 

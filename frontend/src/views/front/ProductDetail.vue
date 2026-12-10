@@ -70,6 +70,7 @@
             <button @click="togglePref('WANT')" :class="prefBtn('want')">想要 {{ product.wantCount || 0 }}</button>
             <button @click="togglePref('COLLECT')" :class="prefBtn('collected')">收藏 {{ product.collectCount || 0 }}</button>
             <button @click="togglePref('LIKE')" :class="prefBtn('liked')">点赞 {{ product.likeCount || 0 }}</button>
+            <button @click="contactSeller" class="px-4 py-2.5 text-sm font-medium rounded-xl border border-indigo-200 text-indigo-600 hover:bg-indigo-50">联系卖家</button>
             <button @click="openBuy" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl">立即购买</button>
             <button
               @click="askAiAboutProduct"
@@ -248,6 +249,15 @@ function prefBtn(key) {
       ? 'bg-indigo-50 border-indigo-300 text-indigo-700'
       : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
   ]
+}
+
+async function contactSeller() {
+  try {
+    const res = await apiService.openMessageSession(product.value.id)
+    router.push({ path: '/messages', query: { peer: res.peerId, name: res.peerName } })
+  } catch (e) {
+    authStore.showToast(e.message, 'error')
+  }
 }
 
 async function togglePref(type) {

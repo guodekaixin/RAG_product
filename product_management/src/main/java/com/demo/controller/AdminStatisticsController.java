@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.demo.common.Result;
 import com.demo.entity.Order;
 import com.demo.entity.Product;
+import com.demo.entity.Category;
 import com.demo.mapper.CategoryMapper;
 import com.demo.mapper.OrderMapper;
 import com.demo.mapper.ProductMapper;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,5 +78,36 @@ public class AdminStatisticsController {
         return orderMapper.selectCount(new LambdaQueryWrapper<Order>()
                 .eq(Order::getDeleted, 0)
                 .eq(Order::getStatus, status));
+    }
+
+    /**
+     * 分类浏览量统计（按商品 view_count 汇总，取前 10）
+     */
+    @GetMapping("/category-view")
+    public Result<List<Map<String, Object>>> categoryView() {
+        PermissionUtils.requireAdmin();
+        List<Product> products = productMapper.selectList(new LambdaQueryWrapper<Product>()
+                .eq(Product::getDeleted, 0));
+        Map<Long, long[]> agg = new HashMap<>();
+        for (Product p : products) {
+            if (p.getCategoryId() == null) {
+                continue;
+            }
+            long[] v = agg.computeIfAbsent(p.getCategoryId(), k -> new long[2]);
+            v[0] += p.getViewCount() == null ? 0 : p.getViewCount();
+            v[1] += 1;
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map.Entry<Long, long[]> e : agg.entrySet()) {
+            Category c = categoryMapper.selectById(e.getKey());
+            Map<String, Object> m = new HashMap<>();
+            m.put("categoryId", e.getKey());
+            m.put("name", c == null ? "未分类" : c.getName());
+            m.put("views", e.getValue()[0]);
+            m.put("productCount", e.getValue()[1]);
+            out.add(m);
+        }
+        out.sort((a, b) -> Long.compare((Long) b.get("views"), (Long) a.get("views")));
+        return Result.success(out.size() > 10 ? out.subList(0, 10) : out);
     }
 }

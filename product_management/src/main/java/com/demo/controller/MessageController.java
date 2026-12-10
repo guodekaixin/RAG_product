@@ -53,4 +53,10 @@ public class MessageController {
     public Result<Map<String, Object>> unreadCount() {
         return Result.success(Map.of("count", messageService.unreadCount(UserContext.getUserId())));
     }
+
+    @PostMapping("/session/open")
+    public Result<Map<String, Object>> openSession(@RequestBody Map<String, Object> body) {
+        Long productId = Long.valueOf(String.valueOf(body.get("productId")));
+        return Result.success(messageService.openSession(UserContext.getUserId(), productId));
+    }
 }
