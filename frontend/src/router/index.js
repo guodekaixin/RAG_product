@@ -15,6 +15,7 @@ import OrderList from '@/views/front/OrderList.vue'
 import MyProducts from '@/views/front/MyProducts.vue'
 import SaleOrders from '@/views/front/SaleOrders.vue'
 import Community from '@/views/front/Community.vue'
+import Messages from '@/views/front/Messages.vue'
 
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
@@ -92,6 +93,12 @@ const routes = [
         name: 'Community',
         component: Community,
         meta: { title: '社区动态', requiresAuth: true }
+      },
+      {
+        path: 'messages',
+        name: 'Messages',
+        component: Messages,
+        meta: { title: '私信消息', requiresAuth: true }
       }
     ]
   },

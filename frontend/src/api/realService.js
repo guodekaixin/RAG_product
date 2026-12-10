@@ -349,5 +349,27 @@ export const apiService = {
   async addDynamicComment(id, content) {
     await call(service.post(`/dynamic/${id}/comment`, { content }))
     return true
+  },
+
+  // 私信
+  async me() {
+    return await call(service.get('/users/me'))
+  },
+  async messageUsers() {
+    return await call(service.get('/message/users'))
+  },
+  async messageConversations() {
+    return await call(service.get('/message/conversations'))
+  },
+  async messagePage(peerId) {
+    return await call(service.get('/message/page', { params: { peerId } }))
+  },
+  async sendMessage(toUserId, content) {
+    await call(service.post('/message', { toUserId, content }))
+    return true
+  },
+  async markRead(peerId) {
+    await call(service.put(`/message/read/${peerId}`))
+    return true
   }
 }

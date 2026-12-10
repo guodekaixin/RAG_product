@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.demo.common.ResultCode;
 import com.demo.entity.Comment;
+import com.demo.entity.Order;
 import com.demo.entity.User;
 import com.demo.exception.BusinessException;
 import com.demo.mapper.CommentMapper;
+import com.demo.mapper.OrderMapper;
 import com.demo.mapper.UserMapper;
 import com.demo.service.CommentService;
 import com.demo.vo.CommentVO;
@@ -22,16 +24,26 @@ public class CommentServiceImpl implements CommentService {
 
     private final CommentMapper commentMapper;
     private final UserMapper userMapper;
+    private final OrderMapper orderMapper;
 
-    public CommentServiceImpl(CommentMapper commentMapper, UserMapper userMapper) {
+    public CommentServiceImpl(CommentMapper commentMapper, UserMapper userMapper, OrderMapper orderMapper) {
         this.commentMapper = commentMapper;
         this.userMapper = userMapper;
+        this.orderMapper = orderMapper;
     }
 
     @Override
     public void add(Long userId, Long productId, String content, Long parentId) {
         if (!StringUtils.hasText(content)) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "评价内容不能为空");
+        }
+        Long completed = orderMapper.selectCount(new LambdaQueryWrapper<Order>()
+                .eq(Order::getUserId, userId)
+                .eq(Order::getProductId, productId)
+                .eq(Order::getStatus, 3)
+                .eq(Order::getDeleted, 0));
+        if (completed == null || completed == 0) {
+            throw new BusinessException(ResultCode.ERROR, "完成订单后才能评价");
         }
         Comment c = new Comment();
         c.setProductId(productId);

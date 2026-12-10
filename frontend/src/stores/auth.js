@@ -18,6 +18,7 @@ export const useAuthStore = defineStore('auth', () => {
     // data: { username, nickname, roleCode, token }
     token.value = data.token
     userInfo.value = {
+      userId: data.userId,
       username: data.username,
       nickname: data.nickname,
       roleCode: data.roleCode
