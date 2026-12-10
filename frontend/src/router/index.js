@@ -16,6 +16,7 @@ import OrderList from '@/views/front/OrderList.vue'
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
 import RagOps from '@/views/admin/RagOps.vue'
+import AdminDashboard from '@/views/admin/AdminDashboard.vue'
 
 const routes = [
   {
@@ -79,6 +80,12 @@ const routes = [
     redirect: '/admin/products',
     meta: { requiresAuth: true, requiresAdmin: true },
     children: [
+      {
+        path: 'dashboard',
+        name: 'AdminDashboard',
+        component: AdminDashboard,
+        meta: { title: '数据看板' }
+      },
       {
         path: 'products',
         name: 'AdminProducts',

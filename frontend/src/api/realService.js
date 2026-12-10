@@ -264,5 +264,23 @@ export const apiService = {
   async deleteOrder(id) {
     await call(service.delete(`/order/${id}`))
     return true
+  },
+
+  // 商品评价
+  async getComments(productId, page = 1, pageSize = 10) {
+    return await call(service.get(`/comment/product/${productId}`, { params: { pageNum: page, pageSize } }))
+  },
+  async addComment({ productId, content, parentId = 0 }) {
+    await call(service.post('/comment', { productId, content, parentId }))
+    return true
+  },
+  async deleteComment(id) {
+    await call(service.delete(`/comment/${id}`))
+    return true
+  },
+
+  // 后台看板
+  async dashboard() {
+    return await call(service.get('/admin/statistics/dashboard'))
   }
 }

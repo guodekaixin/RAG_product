@@ -9,6 +9,15 @@
 
       <nav class="flex-1 p-3 space-y-1">
         <router-link
+          to="/admin/dashboard"
+          class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition"
+          active-class="bg-indigo-600 text-white hover:bg-indigo-600"
+        >
+          <BarChart3 class="w-4 h-4" />
+          <span>数据看板</span>
+        </router-link>
+
+        <router-link
           to="/admin/products"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium hover:bg-slate-800 hover:text-white transition"
           active-class="bg-indigo-600 text-white hover:bg-indigo-600"
@@ -83,7 +92,7 @@
 
 <script setup>
 import { useRoute, useRouter } from 'vue-router'
-import { Database, Package, FolderTree, Cpu, ArrowLeft } from 'lucide-vue-next'
+import { Database, Package, FolderTree, Cpu, ArrowLeft, BarChart3 } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()

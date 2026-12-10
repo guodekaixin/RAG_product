@@ -116,6 +116,26 @@
       </div>
     </div>
 
+    <!-- 商品评价 -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+      <h2 class="font-bold text-slate-800">商品评价（{{ commentTotal }}）</h2>
+      <div v-if="authStore.isLoggedIn" class="flex gap-2">
+        <input v-model="commentText" @keyup.enter="submitComment" placeholder="写下你的评价..." class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <button @click="submitComment" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg">发表</button>
+      </div>
+      <div v-if="comments.length === 0" class="text-sm text-slate-400">暂无评价，来做第一个评价的人吧。</div>
+      <div v-else class="space-y-3">
+        <div v-for="c in comments" :key="c.id" class="border-b border-slate-100 pb-3">
+          <div class="flex items-center gap-2 text-sm">
+            <span class="font-medium text-slate-800">{{ c.userName }}</span>
+            <span class="text-xs text-slate-400">{{ fmtTime(c.createTime) }}</span>
+            <button v-if="authStore.isAdmin" @click="removeComment(c.id)" class="text-xs text-red-500 ml-auto">删除</button>
+          </div>
+          <p class="text-sm text-slate-600 mt-1">{{ c.content }}</p>
+        </div>
+      </div>
+    </div>
+
     <!-- 立即购买弹窗 -->
     <div v-if="showBuy" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4">
@@ -160,6 +180,9 @@ const pref = ref({ want: false, collected: false, liked: false })
 const showBuy = ref(false)
 const addresses = ref([])
 const buyForm = reactive({ quantity: 1, addressId: '', remark: '' })
+const comments = ref([])
+const commentTotal = ref(0)
+const commentText = ref('')
 const COND_MAP = { 1: '特优', 2: '优选', 3: '标准', 4: '家常', 5: '其他' }
 const condText = computed(() => COND_MAP[product.value?.conditionGrade] || '标准')
 
@@ -220,6 +243,39 @@ async function submitOrder() {
   }
 }
 
+async function loadComments() {
+  if (!product.value) return
+  try {
+    const res = await apiService.getComments(product.value.id, 1, 20)
+    comments.value = res.records || []
+    commentTotal.value = res.total || 0
+  } catch (e) {
+    comments.value = []
+  }
+}
+
+async function submitComment() {
+  if (!commentText.value.trim()) return
+  try {
+    await apiService.addComment({ productId: product.value.id, content: commentText.value.trim() })
+    commentText.value = ''
+    authStore.showToast('评价成功')
+    loadComments()
+  } catch (e) {
+    authStore.showToast(e.message, 'error')
+  }
+}
+
+async function removeComment(id) {
+  if (!confirm('删除该评价？')) return
+  await apiService.deleteComment(id)
+  loadComments()
+}
+
+function fmtTime(t) {
+  return t ? String(t).replace('T', ' ').slice(0, 19) : ''
+}
+
 async function loadDetail(id) {
   loading.value = true
   try {
@@ -232,6 +288,7 @@ async function loadDetail(id) {
         /* 偏好失败不影响详情 */
       }
     }
+    await loadComments()
     // 获取相似推荐
     const res = await apiService.semanticSearch({
       query: product.value.name,
