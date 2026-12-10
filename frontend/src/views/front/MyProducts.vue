@@ -82,7 +82,22 @@
           <div><label class="block text-xs text-slate-600 mb-1">规格</label><input v-model="form.specification" class="w-full px-3 py-2 border rounded-lg" /></div>
           <div><label class="block text-xs text-slate-600 mb-1">保质期</label><input v-model="form.shelfLife" class="w-full px-3 py-2 border rounded-lg" /></div>
           <div><label class="block text-xs text-slate-600 mb-1">发货地</label><input v-model="form.shippingPlace" class="w-full px-3 py-2 border rounded-lg" /></div>
-          <div class="col-span-2"><label class="block text-xs text-slate-600 mb-1">图片 URL</label><input v-model="form.imageUrl" class="w-full px-3 py-2 border rounded-lg" /><input type="file" accept="image/*" @change="onUpload" class="mt-1 text-xs" /></div>
+          <div class="col-span-2">
+            <label class="block text-xs text-slate-600 mb-1">商品图片</label>
+            <input v-model="form.imageUrl" class="w-full px-3 py-2 border rounded-lg" />
+            <div class="mt-1 flex items-center gap-2 flex-wrap">
+              <input type="file" accept="image/*" @change="onPickImage" class="text-xs" />
+              <button
+                type="button"
+                @click="aiFill"
+                :disabled="aiLoading"
+                class="text-xs px-2 py-1 rounded border border-indigo-200 text-indigo-600 disabled:opacity-40"
+              >
+                {{ aiLoading ? 'AI 识别中...' : '✨ AI 识别图片填商品' }}
+              </button>
+              <span class="text-xs text-slate-400">选图后自动上传；点 AI 自动填名称/描述/价格/单位/产地/分类，请核对后再保存</span>
+            </div>
+          </div>
           <div class="col-span-2"><label class="block text-xs text-slate-600 mb-1">商品描述</label><textarea v-model="form.description" rows="3" class="w-full px-3 py-2 border rounded-lg"></textarea></div>
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t">
@@ -182,6 +197,54 @@ async function onUpload(e) {
     authStore.showToast('上传成功')
   } catch (err) {
     authStore.showToast(err.message, 'error')
+  }
+}
+
+const aiLoading = ref(false)
+let pickedImage = null
+
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader()
+    fr.onload = () => resolve(fr.result)
+    fr.onerror = reject
+    fr.readAsDataURL(file)
+  })
+}
+
+// 选图即上传（拿到 imageUrl），同时留一份给 AI 识别
+async function onPickImage(e) {
+  const f = e.target.files && e.target.files[0]
+  if (!f) return
+  pickedImage = f
+  try {
+    form.imageUrl = await apiService.uploadImage(f)
+    authStore.showToast('图片已上传，可点 AI 自动填写')
+  } catch (err) {
+    authStore.showToast(err.message, 'error')
+  }
+}
+
+async function aiFill() {
+  if (!pickedImage) return authStore.showToast('请先选择商品图片', 'warning')
+  aiLoading.value = true
+  try {
+    const dataUrl = await readAsDataUrl(pickedImage)
+    const res = await apiService.aiFillFromImage(dataUrl)
+    if (res.name) form.name = res.name
+    if (res.description) form.description = res.description
+    if (res.price) form.price = res.price
+    if (res.unit) form.unit = res.unit
+    if (res.origin) form.origin = res.origin
+    // 分类下拉只列叶子节点：返回一级分类时不强行赋值，避免下拉显示为空
+    if (res.categoryId && categories.value.some((c) => String(c.id) === String(res.categoryId))) {
+      form.categoryId = res.categoryId
+    }
+    authStore.showToast('AI 已填写，请核对后保存')
+  } catch (err) {
+    authStore.showToast(err.message, 'error')
+  } finally {
+    aiLoading.value = false
   }
 }
 

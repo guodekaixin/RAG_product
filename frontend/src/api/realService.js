@@ -111,7 +111,9 @@ export const apiService = {
       name: form.name,
       price: Number(form.price),
       stock: Number(form.stock),
-      status: Number(form.status),
+      status: form.status !== undefined && form.status !== null && form.status !== ''
+        ? Number(form.status)
+        : 1,
       categoryId: form.categoryId ? Number(form.categoryId) : null,
       imageUrl: form.imageUrl || '',
       description: form.description || '',

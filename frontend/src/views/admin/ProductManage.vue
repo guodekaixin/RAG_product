@@ -135,9 +135,8 @@
             <label class="block text-xs text-slate-600 mb-1">图片 URL</label>
             <input v-model="form.imageUrl" type="text" class="w-full px-3 py-2 border rounded-lg" />
             <input type="file" accept="image/*" @change="onUpload" class="mt-1 text-xs" />
-            <input type="file" accept="image/*" @change="onAiFill" class="mt-1 text-xs" />
             <button type="button" @click="aiFill" :disabled="aiLoading" class="mt-1 ml-2 text-xs px-2 py-1 rounded border border-indigo-200 text-indigo-600 disabled:opacity-40">
-              {{ aiLoading ? 'AI 识别中...' : 'AI 识别图片填商品' }}
+              {{ aiLoading ? 'AI 识别中...' : '✨ AI 识别图片填商品' }}
             </button>
           </div>
           <div class="col-span-2">
@@ -248,9 +247,10 @@ async function handleDelete(id) {
 async function onUpload(e) {
   const f = e.target.files && e.target.files[0]
   if (!f) return
+  aiFile = f
   try {
     form.imageUrl = await apiService.uploadImage(f)
-    authStore.showToast('上传成功')
+    authStore.showToast('上传成功，可点 AI 自动填写')
   } catch (err) {
     authStore.showToast(err.message, 'error')
   }
@@ -258,11 +258,6 @@ async function onUpload(e) {
 
 const aiLoading = ref(false)
 let aiFile = null
-
-function onAiFill(e) {
-  aiFile = e.target.files && e.target.files[0]
-  if (aiFile) authStore.showToast('已选择图片，点「AI 识别图片填商品」')
-}
 
 function readAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -284,7 +279,9 @@ async function aiFill() {
     if (res.price) form.price = res.price
     if (res.unit) form.unit = res.unit
     if (res.origin) form.origin = res.origin
-    if (res.categoryId) form.categoryId = res.categoryId
+    if (res.categoryId && categories.value.some((c) => String(c.id) === String(res.categoryId))) {
+      form.categoryId = res.categoryId
+    }
     authStore.showToast('AI 已填充，请核对后保存')
   } catch (err) {
     authStore.showToast(err.message, 'error')

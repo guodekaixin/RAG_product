@@ -145,7 +145,11 @@ public class AiController {
                 .eq(Category::getStatus, 1));
         for (Category c : list) {
             if (name.equals(c.getName()) || name.contains(c.getName()) || c.getName().contains(name)) {
-                return c.getId();
+                // 命中一级分类时改取其下的叶子分类，前端下拉只列叶子
+                List<Category> children = list.stream()
+                        .filter(x -> c.getId().equals(x.getParentId()))
+                        .collect(Collectors.toList());
+                return children.isEmpty() ? c.getId() : children.get(0).getId();
             }
         }
         return null;
