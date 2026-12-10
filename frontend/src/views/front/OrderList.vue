@@ -32,6 +32,7 @@
           <div class="text-rose-600 font-bold">¥{{ Number(o.totalAmount).toFixed(2) }}</div>
           <div class="text-xs text-slate-400">× {{ o.quantity }}</div>
           <div class="flex gap-2 justify-end mt-2">
+            <router-link :to="`/orders/${o.id}`" class="text-xs px-2.5 py-1 rounded border border-slate-300">详情</router-link>
             <button v-if="o.status === 0" @click="act(o.id, 'pay')" class="text-xs px-2.5 py-1 rounded bg-indigo-600 text-white">支付</button>
             <button v-if="o.status === 0" @click="act(o.id, 'cancel')" class="text-xs px-2.5 py-1 rounded border border-slate-300">取消</button>
             <button v-if="o.status === 1" @click="act(o.id, 'complete')" class="text-xs px-2.5 py-1 rounded bg-emerald-600 text-white">确认完成</button>

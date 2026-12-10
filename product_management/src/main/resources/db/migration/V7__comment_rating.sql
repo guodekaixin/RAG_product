@@ -1,0 +1,2 @@
+-- 阶段D1：评价星级
+ALTER TABLE comment ADD COLUMN rating TINYINT NOT NULL DEFAULT 5 AFTER content;

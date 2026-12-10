@@ -12,6 +12,8 @@ public interface OrderService {
 
     Page<OrderVO> pageSale(Long userId, Integer status, long pageNum, long pageSize);
 
+    Page<OrderVO> pageAll(Integer status, long pageNum, long pageSize);
+
     OrderVO detail(Long userId, Long orderId);
 
     OrderVO cancel(Long userId, Long orderId);

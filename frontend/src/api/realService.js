@@ -314,8 +314,8 @@ export const apiService = {
   async getComments(productId, page = 1, pageSize = 10) {
     return await call(service.get(`/comment/product/${productId}`, { params: { pageNum: page, pageSize } }))
   },
-  async addComment({ productId, content, parentId = 0 }) {
-    await call(service.post('/comment', { productId, content, parentId }))
+  async addComment({ productId, content, parentId = 0, rating = 5 }) {
+    await call(service.post('/comment', { productId, content, parentId, rating }))
     return true
   },
   async deleteComment(id) {
@@ -371,5 +371,43 @@ export const apiService = {
   async markRead(peerId) {
     await call(service.put(`/message/read/${peerId}`))
     return true
+  },
+  async messageUnreadCount() {
+    return await call(service.get('/message/unread-count'))
+  },
+
+  // 订单详情
+  async orderDetail(id) {
+    return await call(service.get(`/order/${id}`))
+  },
+
+  // 通知中心
+  async notifications({ page = 1, pageSize = 10 } = {}) {
+    return await call(service.get('/notification/page', { params: { pageNum: page, pageSize } }))
+  },
+  async notificationUnreadCount() {
+    return await call(service.get('/notification/unread-count'))
+  },
+  async readNotification(id) {
+    await call(service.put(`/notification/read/${id}`))
+    return true
+  },
+  async readAllNotifications() {
+    await call(service.put('/notification/read-all'))
+    return true
+  },
+
+  // 后台：用户 / 订单
+  async adminUsers({ keyword = '', page = 1, pageSize = 10 } = {}) {
+    return await call(service.get('/admin/users/page', { params: { keyword, pageNum: page, pageSize } }))
+  },
+  async adminSetUserStatus(id, status) {
+    await call(service.put(`/admin/users/${id}/status`, { status }))
+    return true
+  },
+  async adminOrders({ status = null, page = 1, pageSize = 10 } = {}) {
+    const params = { pageNum: page, pageSize }
+    if (status !== null && status !== '') params.status = status
+    return await call(service.get('/admin/orders/page', { params }))
   }
 }

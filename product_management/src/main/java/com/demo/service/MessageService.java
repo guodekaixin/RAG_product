@@ -15,5 +15,7 @@ public interface MessageService {
 
     void markRead(Long userId, Long peerId);
 
+    Long unreadCount(Long userId);
+
     List<java.util.Map<String, Object>> users(Long userId);
 }

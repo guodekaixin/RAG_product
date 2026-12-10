@@ -4,9 +4,21 @@
 
     <div v-else-if="product" class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-8 p-6 md:p-8">
-        <!-- 左：大图占位 -->
-        <div class="rounded-xl overflow-hidden bg-slate-100 border border-slate-200 aspect-square max-h-[420px]">
-          <img :src="product.imageUrl" :alt="product.name" class="w-full h-full object-cover" />
+        <!-- 左：商品图（多图轮播） -->
+        <div class="space-y-2">
+          <div class="rounded-xl overflow-hidden bg-slate-100 border border-slate-200 aspect-square max-h-[420px]">
+            <img :src="mainImage || product.imageUrl" :alt="product.name" class="w-full h-full object-cover" />
+          </div>
+          <div v-if="gallery.length > 1" class="flex gap-2 overflow-x-auto pb-1">
+            <button
+              v-for="(g, i) in gallery"
+              :key="i"
+              @click="mainImage = g"
+              :class="['w-16 h-16 rounded-lg overflow-hidden border-2 shrink-0', mainImage === g ? 'border-indigo-500' : 'border-slate-200']"
+            >
+              <img :src="g" class="w-full h-full object-cover" />
+            </button>
+          </div>
         </div>
 
         <!-- 右：商品信息与操作 -->
@@ -119,9 +131,21 @@
     <!-- 商品评价 -->
     <div class="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
       <h2 class="font-bold text-slate-800">商品评价（{{ commentTotal }}）</h2>
-      <div v-if="authStore.isLoggedIn" class="flex gap-2">
-        <input v-model="commentText" @keyup.enter="submitComment" placeholder="写下你的评价..." class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-        <button @click="submitComment" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg">发表</button>
+      <div v-if="authStore.isLoggedIn" class="space-y-2">
+        <div class="flex items-center gap-1 text-sm">
+          <span class="text-xs text-slate-500">评分</span>
+          <button
+            v-for="n in 5"
+            :key="n"
+            @click="rating = n"
+            :class="['text-lg leading-none', n <= rating ? 'text-amber-400' : 'text-slate-300']"
+          >★</button>
+          <span class="text-xs text-slate-400 ml-1">{{ rating }} 星</span>
+        </div>
+        <div class="flex gap-2">
+          <input v-model="commentText" @keyup.enter="submitComment" placeholder="写下你的评价..." class="flex-1 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          <button @click="submitComment" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg">发表</button>
+        </div>
       </div>
       <div v-if="comments.length === 0" class="text-sm text-slate-400">暂无评价，来做第一个评价的人吧。</div>
       <div v-else class="space-y-3">
@@ -131,7 +155,9 @@
             <span class="text-xs text-slate-400">{{ fmtTime(c.createTime) }}</span>
             <button v-if="authStore.isAdmin" @click="removeComment(c.id)" class="text-xs text-red-500 ml-auto">删除</button>
           </div>
-          <p class="text-sm text-slate-600 mt-1">{{ c.content }}</p>
+          <p class="text-sm text-slate-600 mt-1">
+            <span class="text-amber-400 mr-1">{{ '★'.repeat(c.rating || 5) }}</span>{{ c.content }}
+          </p>
         </div>
       </div>
     </div>
@@ -183,6 +209,20 @@ const buyForm = reactive({ quantity: 1, addressId: '', remark: '' })
 const comments = ref([])
 const commentTotal = ref(0)
 const commentText = ref('')
+const rating = ref(5)
+const mainImage = ref('')
+const gallery = computed(() => {
+  const p = product.value
+  if (!p) return []
+  let arr = []
+  try {
+    arr = p.imagesJson ? JSON.parse(p.imagesJson) : []
+  } catch (e) {
+    arr = []
+  }
+  if (!Array.isArray(arr) || arr.length === 0) arr = [p.imageUrl].filter(Boolean)
+  return arr
+})
 const COND_MAP = { 1: '特优', 2: '优选', 3: '标准', 4: '家常', 5: '其他' }
 const condText = computed(() => COND_MAP[product.value?.conditionGrade] || '标准')
 
@@ -257,8 +297,9 @@ async function loadComments() {
 async function submitComment() {
   if (!commentText.value.trim()) return
   try {
-    await apiService.addComment({ productId: product.value.id, content: commentText.value.trim() })
+    await apiService.addComment({ productId: product.value.id, content: commentText.value.trim(), rating: rating.value })
     commentText.value = ''
+    rating.value = 5
     authStore.showToast('评价成功')
     loadComments()
   } catch (e) {
@@ -280,6 +321,7 @@ async function loadDetail(id) {
   loading.value = true
   try {
     product.value = await apiService.getProductById(id, authStore.isAdmin)
+    mainImage.value = (gallery.value[0] || product.value.imageUrl || '')
     if (authStore.isLoggedIn) {
       try {
         await apiService.recordBrowse(product.value.id)

@@ -20,6 +20,9 @@ public class Comment {
 
     private String content;
 
+    /** 星级 1-5 */
+    private Integer rating;
+
     /** 父评论 id，0 表示顶级评价 */
     private Long parentId;
 

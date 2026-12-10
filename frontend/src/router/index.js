@@ -16,11 +16,15 @@ import MyProducts from '@/views/front/MyProducts.vue'
 import SaleOrders from '@/views/front/SaleOrders.vue'
 import Community from '@/views/front/Community.vue'
 import Messages from '@/views/front/Messages.vue'
+import OrderDetail from '@/views/front/OrderDetail.vue'
+import Notifications from '@/views/front/Notifications.vue'
 
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
 import RagOps from '@/views/admin/RagOps.vue'
 import AdminDashboard from '@/views/admin/AdminDashboard.vue'
+import AdminUsers from '@/views/admin/AdminUsers.vue'
+import AdminOrders from '@/views/admin/AdminOrders.vue'
 
 const routes = [
   {
@@ -71,6 +75,12 @@ const routes = [
         meta: { title: '我的订单', requiresAuth: true }
       },
       {
+        path: 'orders/:id',
+        name: 'OrderDetail',
+        component: OrderDetail,
+        meta: { title: '订单详情', requiresAuth: true }
+      },
+      {
         path: 'address',
         name: 'AddressManage',
         component: AddressManage,
@@ -99,6 +109,12 @@ const routes = [
         name: 'Messages',
         component: Messages,
         meta: { title: '私信消息', requiresAuth: true }
+      },
+      {
+        path: 'notifications',
+        name: 'Notifications',
+        component: Notifications,
+        meta: { title: '通知中心', requiresAuth: true }
       }
     ]
   },
@@ -125,6 +141,18 @@ const routes = [
         name: 'AdminCategories',
         component: CategoryManage,
         meta: { title: '分类管理' }
+      },
+      {
+        path: 'orders',
+        name: 'AdminOrders',
+        component: AdminOrders,
+        meta: { title: '订单管理' }
+      },
+      {
+        path: 'users',
+        name: 'AdminUsers',
+        component: AdminUsers,
+        meta: { title: '用户管理' }
       },
       {
         path: 'rag-ops',

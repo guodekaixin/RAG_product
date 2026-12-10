@@ -33,7 +33,7 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    public void add(Long userId, Long productId, String content, Long parentId) {
+    public void add(Long userId, Long productId, String content, Long parentId, Integer rating) {
         if (!StringUtils.hasText(content)) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "评价内容不能为空");
         }
@@ -49,6 +49,7 @@ public class CommentServiceImpl implements CommentService {
         c.setProductId(productId);
         c.setUserId(userId);
         c.setContent(content.trim());
+        c.setRating(rating == null ? 5 : Math.max(1, Math.min(5, rating)));
         c.setParentId(parentId == null ? 0L : parentId);
         c.setLikeCount(0);
         c.setStatus(0);
@@ -76,6 +77,7 @@ public class CommentServiceImpl implements CommentService {
             vo.setProductId(c.getProductId());
             vo.setUserId(c.getUserId());
             vo.setContent(c.getContent());
+            vo.setRating(c.getRating());
             vo.setParentId(c.getParentId());
             vo.setLikeCount(c.getLikeCount());
             vo.setCreateTime(c.getCreateTime());

@@ -48,4 +48,9 @@ public class MessageController {
     public Result<List<Map<String, Object>>> users() {
         return Result.success(messageService.users(UserContext.getUserId()));
     }
+
+    @GetMapping("/unread-count")
+    public Result<Map<String, Object>> unreadCount() {
+        return Result.success(Map.of("count", messageService.unreadCount(UserContext.getUserId())));
+    }
 }

@@ -77,10 +77,20 @@
             <router-link
               v-if="authStore.isLoggedIn"
               to="/messages"
-              class="px-3 py-2 rounded-lg text-sm font-medium transition"
+              class="px-3 py-2 rounded-lg text-sm font-medium transition relative"
               active-class="bg-indigo-50 text-indigo-700"
             >
               消息
+              <span v-if="msgUnread" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] leading-4 text-center">{{ msgUnread > 99 ? '99+' : msgUnread }}</span>
+            </router-link>
+            <router-link
+              v-if="authStore.isLoggedIn"
+              to="/notifications"
+              class="px-3 py-2 rounded-lg text-sm font-medium transition relative"
+              active-class="bg-indigo-50 text-indigo-700"
+            >
+              通知
+              <span v-if="notifUnread" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] leading-4 text-center">{{ notifUnread > 99 ? '99+' : notifUnread }}</span>
             </router-link>
           </nav>
         </div>
@@ -177,10 +187,11 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ShoppingBag, Sparkles, Search, Settings } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
+import { apiService } from '@/api/realService'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
 
 const router = useRouter()
@@ -188,6 +199,30 @@ const authStore = useAuthStore()
 const globalQuery = ref('')
 const history = ref(JSON.parse(localStorage.getItem('rag_search_history') || '[]'))
 const showHistory = ref(false)
+const msgUnread = ref(0)
+const notifUnread = ref(0)
+let unreadTimer = null
+
+async function loadUnread() {
+  if (!authStore.isLoggedIn) return
+  try {
+    const m = await apiService.messageUnreadCount()
+    msgUnread.value = Number(m.count || 0)
+  } catch (e) { /* ignore */ }
+  try {
+    const n = await apiService.notificationUnreadCount()
+    notifUnread.value = Number(n.count || 0)
+  } catch (e) { /* ignore */ }
+}
+
+onMounted(() => {
+  loadUnread()
+  unreadTimer = setInterval(loadUnread, 15000)
+})
+
+onUnmounted(() => {
+  if (unreadTimer) clearInterval(unreadTimer)
+})
 
 function hideHistory() {
   setTimeout(() => { showHistory.value = false }, 150)

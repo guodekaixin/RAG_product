@@ -12,6 +12,7 @@ import com.demo.exception.BusinessException;
 import com.demo.mapper.AddressMapper;
 import com.demo.mapper.OrderMapper;
 import com.demo.mapper.ProductMapper;
+import com.demo.service.NotificationService;
 import com.demo.service.OrderService;
 import com.demo.vo.OrderVO;
 import org.springframework.stereotype.Service;
@@ -35,11 +36,14 @@ public class OrderServiceImpl implements OrderService {
     private final OrderMapper orderMapper;
     private final ProductMapper productMapper;
     private final AddressMapper addressMapper;
+    private final NotificationService notificationService;
 
-    public OrderServiceImpl(OrderMapper orderMapper, ProductMapper productMapper, AddressMapper addressMapper) {
+    public OrderServiceImpl(OrderMapper orderMapper, ProductMapper productMapper,
+                            AddressMapper addressMapper, NotificationService notificationService) {
         this.orderMapper = orderMapper;
         this.productMapper = productMapper;
         this.addressMapper = addressMapper;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -86,6 +90,7 @@ public class OrderServiceImpl implements OrderService {
         }
 
         orderMapper.insert(order);
+        notifySeller(order, "新订单", "商品「" + product.getName() + "」收到新订单，数量 " + qty);
         return toVO(order);
     }
 
@@ -141,6 +146,7 @@ public class OrderServiceImpl implements OrderService {
         productMapper.update(null, new UpdateWrapper<Product>()
                 .eq("id", order.getProductId())
                 .setSql("stock = stock + " + order.getQuantity()));
+        notifySeller(order, "订单已取消", "订单 " + order.getOrderNo() + " 已被买家取消");
         return toVO(order);
     }
 
@@ -154,6 +160,7 @@ public class OrderServiceImpl implements OrderService {
         order.setPaymentTime(LocalDateTime.now());
         order.setUpdateTime(LocalDateTime.now());
         orderMapper.updateById(order);
+        notifySeller(order, "订单已支付", "订单 " + order.getOrderNo() + " 买家已付款，请及时发货");
         return toVO(order);
     }
 
@@ -166,7 +173,30 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(COMPLETED);
         order.setUpdateTime(LocalDateTime.now());
         orderMapper.updateById(order);
+        notifySeller(order, "订单已完成", "订单 " + order.getOrderNo() + " 已完成，买家可评价");
         return toVO(order);
+    }
+
+    @Override
+    public Page<OrderVO> pageAll(Integer status, long pageNum, long pageSize) {
+        LambdaQueryWrapper<Order> w = new LambdaQueryWrapper<Order>()
+                .eq(Order::getDeleted, 0)
+                .orderByDesc(Order::getCreateTime);
+        if (status != null) {
+            w.eq(Order::getStatus, status);
+        }
+        return pageOf(w, pageNum, pageSize);
+    }
+
+    private void notifySeller(Order order, String title, String content) {
+        Product p = productMapper.selectById(order.getProductId());
+        if (p == null || p.getOwnerUserId() == null) {
+            return;
+        }
+        if (p.getOwnerUserId().equals(order.getUserId())) {
+            return;
+        }
+        notificationService.create(p.getOwnerUserId(), title, content);
     }
 
     @Override

@@ -24,7 +24,8 @@ public class CommentController {
         Long productId = Long.valueOf(String.valueOf(body.get("productId")));
         String content = (String) body.get("content");
         Long parentId = body.get("parentId") == null ? 0L : Long.valueOf(String.valueOf(body.get("parentId")));
-        commentService.add(UserContext.getUserId(), productId, content, parentId);
+        Integer rating = body.get("rating") == null ? 5 : Integer.valueOf(String.valueOf(body.get("rating")));
+        commentService.add(UserContext.getUserId(), productId, content, parentId, rating);
         return Result.success("评价成功");
     }
 

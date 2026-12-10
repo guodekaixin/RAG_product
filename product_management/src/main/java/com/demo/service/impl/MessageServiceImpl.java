@@ -110,6 +110,14 @@ public class MessageServiceImpl implements MessageService {
     }
 
     @Override
+    public Long unreadCount(Long userId) {
+        return messageMapper.selectCount(new LambdaQueryWrapper<Message>()
+                .eq(Message::getToUserId, userId)
+                .eq(Message::getIsRead, 0)
+                .eq(Message::getDeleted, 0));
+    }
+
+    @Override
     public List<Map<String, Object>> users(Long userId) {
         List<User> users = userMapper.selectList(new LambdaQueryWrapper<User>()
                 .ne(User::getId, userId));

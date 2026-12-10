@@ -17,6 +17,8 @@ public class CommentVO {
 
     private String content;
 
+    private Integer rating;
+
     private Long parentId;
 
     private Integer likeCount;
