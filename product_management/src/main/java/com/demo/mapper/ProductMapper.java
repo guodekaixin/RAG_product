@@ -7,6 +7,8 @@ import com.demo.vo.ProductVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 @Mapper
 public interface ProductMapper extends BaseMapper<Product> {
     //里面有的sql插入代码都是mybatis-plus自动生成的
@@ -18,4 +20,7 @@ public interface ProductMapper extends BaseMapper<Product> {
                                       @Param("ownerUserId") Long ownerUserId);
     //查询商品详情,返回vo体
     ProductVO selectProductDetailById(@Param("id") Long id);
+
+    // 热门商品（按浏览量）
+    List<ProductVO> selectHotProducts(@Param("limit") int limit);
 }

@@ -1,5 +1,23 @@
 <template>
   <div class="space-y-6">
+    <!-- 热门推荐 -->
+    <div v-if="hot.length" class="space-y-3">
+      <h2 class="font-bold text-slate-800 flex items-center gap-2">🔥 热门推荐</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <router-link
+          v-for="h in hot"
+          :key="h.id"
+          :to="`/product/${h.id}`"
+          class="bg-white rounded-xl border border-slate-200 p-2 hover:border-indigo-300 transition"
+        >
+          <img :src="h.imageUrl" class="w-full h-24 object-cover rounded-lg bg-slate-100" />
+          <div class="text-xs font-medium text-slate-900 truncate mt-1">{{ h.name }}</div>
+          <div class="text-xs text-rose-600 font-bold">¥{{ h.price }}</div>
+          <div class="text-[10px] text-slate-400">浏览 {{ h.viewCount || 0 }}</div>
+        </router-link>
+      </div>
+    </div>
+
     <!-- 筛选栏 -->
     <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-3">
       <select
@@ -159,6 +177,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 
 const categories = ref([])
+const hot = ref([])
 const products = ref([])
 const loading = ref(false)
 const error = ref('')
@@ -207,6 +226,11 @@ async function handleDelete(id) {
 }
 
 onMounted(async () => {
+  try {
+    hot.value = await apiService.hotProducts(6)
+  } catch (e) {
+    hot.value = []
+  }
   try {
     categories.value = await apiService.getCategoryTree()
   } catch (e) {

@@ -85,6 +85,8 @@
               type="text"
               placeholder="自然语言语义搜索，如：适合程序员的无线键盘..."
               class="w-full pl-9 pr-16 py-1.5 text-sm bg-slate-100 border border-transparent focus:bg-white focus:border-indigo-500 rounded-full outline-none transition"
+              @focus="showHistory = true"
+              @blur="hideHistory"
             />
             <Search class="w-4 h-4 text-slate-400 absolute left-3 top-2" />
             <button
@@ -93,6 +95,18 @@
             >
               搜一下
             </button>
+            <div v-if="showHistory && history.length" class="absolute top-full left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-40 py-1">
+              <div class="px-3 py-1 text-[11px] text-slate-400">搜索历史</div>
+              <button
+                v-for="h in history"
+                :key="h"
+                type="button"
+                @click="pickHistory(h)"
+                class="block w-full text-left px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                {{ h }}
+              </button>
+            </div>
           </div>
         </form>
 
@@ -164,10 +178,29 @@ import AiChatDrawer from '@/components/AiChatDrawer.vue'
 const router = useRouter()
 const authStore = useAuthStore()
 const globalQuery = ref('')
+const history = ref(JSON.parse(localStorage.getItem('rag_search_history') || '[]'))
+const showHistory = ref(false)
+
+function hideHistory() {
+  setTimeout(() => { showHistory.value = false }, 150)
+}
+
+function pushHistory(q) {
+  history.value = [q, ...history.value.filter((x) => x !== q)].slice(0, 5)
+  localStorage.setItem('rag_search_history', JSON.stringify(history.value))
+}
+
+function pickHistory(h) {
+  globalQuery.value = h
+  showHistory.value = false
+  handleGlobalSearch()
+}
 
 function handleGlobalSearch() {
-  if (!globalQuery.value.trim()) return
-  router.push({ path: '/search', query: { q: globalQuery.value.trim() } })
+  const q = globalQuery.value.trim()
+  if (!q) return
+  pushHistory(q)
+  router.push({ path: '/search', query: { q } })
 }
 
 function handleLogout() {

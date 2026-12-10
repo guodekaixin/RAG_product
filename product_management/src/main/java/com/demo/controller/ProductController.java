@@ -46,6 +46,12 @@ public class ProductController {
         productService.setStatus(id, status);
         return Result.success("状态已更新");
     }
+
+    // 热门商品（按浏览量）
+    @GetMapping("/products/hot")
+    public Result<java.util.List<ProductVO>> hot(@RequestParam(defaultValue = "6") int limit) {
+        return Result.success(productService.listHot(limit));
+    }
     // 查询单个商品
     @GetMapping("/products/{id}")
     public Result<ProductVO> getProductById(@PathVariable long id) {

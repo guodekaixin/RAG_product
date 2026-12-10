@@ -134,6 +134,7 @@
           <div class="col-span-2">
             <label class="block text-xs text-slate-600 mb-1">图片 URL</label>
             <input v-model="form.imageUrl" type="text" class="w-full px-3 py-2 border rounded-lg" />
+            <input type="file" accept="image/*" @change="onUpload" class="mt-1 text-xs" />
           </div>
           <div class="col-span-2">
             <label class="block text-xs text-slate-600 mb-1">商品描述（用于 RAG 向量化构建）</label>
@@ -238,6 +239,17 @@ async function handleDelete(id) {
   await apiService.deleteProduct(id)
   authStore.showToast('删除成功')
   fetchList()
+}
+
+async function onUpload(e) {
+  const f = e.target.files && e.target.files[0]
+  if (!f) return
+  try {
+    form.imageUrl = await apiService.uploadImage(f)
+    authStore.showToast('上传成功')
+  } catch (err) {
+    authStore.showToast(err.message, 'error')
+  }
 }
 
 onMounted(async () => {

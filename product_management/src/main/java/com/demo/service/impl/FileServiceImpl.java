@@ -59,14 +59,14 @@ public class FileServiceImpl implements FileService {
         // 4. 生成唯一文件名（防止重名覆盖）
         String newFileName = UUID.randomUUID().toString() + suffix;
 
-        // 5. 创建上传目录（如果不存在）
-        File dir = new File(uploadPath);
+        // 5. 创建上传目录（如果不存在），使用绝对路径避免落到 Tomcat work 目录
+        File dir = new File(uploadPath).getAbsoluteFile();
         if (!dir.exists()) {
             dir.mkdirs();
         }
 
         // 6. 保存文件到本地磁盘
-        File targetFile = new File(uploadPath + newFileName);
+        File targetFile = new File(dir, newFileName);
 
         try {
             file.transferTo(targetFile);
@@ -74,8 +74,8 @@ public class FileServiceImpl implements FileService {
             throw new BusinessException(ResultCode.ERROR, "文件上传失败：" + e.getMessage());
         }
 
-        // 7. 返回文件访问 URL
-        return "http://localhost:8080/uploads/" + newFileName;
+        // 7. 返回文件访问 URL（前端经 /api 代理访问）
+        return "/api/uploads/" + newFileName;
     }
 
     /**

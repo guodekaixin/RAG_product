@@ -1,8 +1,11 @@
 package com.demo.controller;
 
 import com.demo.common.Result;
+import com.demo.common.ResultCode;
+import com.demo.exception.BusinessException;
 import com.demo.service.FileService;
 import com.demo.utils.PermissionUtils;
+import com.demo.utils.UserContext;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
@@ -26,8 +29,10 @@ public class FileController {
      */
     @PostMapping("/files/upload")
     public Result<String> upload(MultipartFile file) {
-        // 权限校验：只有管理员才能上传文件
-        PermissionUtils.requireAdmin();
+        // 登录用户均可上传（卖家发布商品需要）
+        if (UserContext.getUserId() == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "请先登录");
+        }
 
         // 调用 Service 层处理业务逻辑
         String fileUrl = fileService.uploadFile(file);

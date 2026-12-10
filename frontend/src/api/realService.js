@@ -143,6 +143,16 @@ export const apiService = {
     return await call(service.get('/order/sale/page', { params }))
   },
 
+  async hotProducts(limit = 6) {
+    return await call(service.get('/products/hot', { params: { limit } }))
+  },
+
+  async uploadImage(file) {
+    const fd = new FormData()
+    fd.append('file', file)
+    return await call(service.post('/files/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } }))
+  },
+
   // A2 分类管理
   async getCategories() {
     const data = await call(service.get('/categories'))

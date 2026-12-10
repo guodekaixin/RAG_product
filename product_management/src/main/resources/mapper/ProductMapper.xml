@@ -89,4 +89,18 @@
         where p.id = #{id}
     </select>
 
+    <select id="selectHotProducts" resultType="com.demo.vo.ProductVO">
+        select p.id, p.name, p.price, p.stock, p.unit,
+               p.category_id as categoryId, c.name as categoryName,
+               p.image_url as imageUrl, p.description,
+               p.view_count as viewCount, p.want_count as wantCount,
+               p.collect_count as collectCount, p.like_count as likeCount,
+               p.status
+        from product p
+        left join category c on p.category_id = c.id
+        where p.status = 1 and p.deleted = 0
+        order by p.view_count desc, p.id desc
+        limit #{limit}
+    </select>
+
 </mapper>

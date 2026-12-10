@@ -23,4 +23,6 @@ public interface ProductService {
     Page<ProductVO> listMine(long pageNum, long pageSize, String name, Integer status, Long ownerUserId);
 
     void setStatus(long id, Integer status);
+
+    java.util.List<ProductVO> listHot(int limit);
 }

@@ -82,7 +82,7 @@
           <div><label class="block text-xs text-slate-600 mb-1">规格</label><input v-model="form.specification" class="w-full px-3 py-2 border rounded-lg" /></div>
           <div><label class="block text-xs text-slate-600 mb-1">保质期</label><input v-model="form.shelfLife" class="w-full px-3 py-2 border rounded-lg" /></div>
           <div><label class="block text-xs text-slate-600 mb-1">发货地</label><input v-model="form.shippingPlace" class="w-full px-3 py-2 border rounded-lg" /></div>
-          <div class="col-span-2"><label class="block text-xs text-slate-600 mb-1">图片 URL</label><input v-model="form.imageUrl" class="w-full px-3 py-2 border rounded-lg" /></div>
+          <div class="col-span-2"><label class="block text-xs text-slate-600 mb-1">图片 URL</label><input v-model="form.imageUrl" class="w-full px-3 py-2 border rounded-lg" /><input type="file" accept="image/*" @change="onUpload" class="mt-1 text-xs" /></div>
           <div class="col-span-2"><label class="block text-xs text-slate-600 mb-1">商品描述</label><textarea v-model="form.description" rows="3" class="w-full px-3 py-2 border rounded-lg"></textarea></div>
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t">
@@ -172,6 +172,17 @@ async function handleDelete(id) {
   await apiService.deleteProduct(id)
   authStore.showToast('已删除')
   fetchList()
+}
+
+async function onUpload(e) {
+  const f = e.target.files && e.target.files[0]
+  if (!f) return
+  try {
+    form.imageUrl = await apiService.uploadImage(f)
+    authStore.showToast('上传成功')
+  } catch (err) {
+    authStore.showToast(err.message, 'error')
+  }
 }
 
 onMounted(async () => {

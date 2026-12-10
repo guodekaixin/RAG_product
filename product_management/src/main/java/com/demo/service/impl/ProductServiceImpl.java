@@ -239,6 +239,11 @@ public class ProductServiceImpl implements ProductService {
         updateById(tmp);
     }
 
+    @Override
+    public java.util.List<ProductVO> listHot(int limit) {
+        return productMapper.selectHotProducts(limit);
+    }
+
     private void requireOwnerOrAdmin(Product product) {
         Long uid = UserContext.getUserId();
         if (uid == null) {
