@@ -16,6 +16,9 @@
         <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 text-xs">
           <th class="py-3 px-4">ID</th>
           <th class="py-3 px-4">分类名称</th>
+          <th class="py-3 px-4">父级</th>
+          <th class="py-3 px-4">层级</th>
+          <th class="py-3 px-4">描述</th>
           <th class="py-3 px-4">排序 (sort)</th>
           <th class="py-3 px-4">状态</th>
           <th class="py-3 px-4 text-right">操作</th>
@@ -25,6 +28,9 @@
         <tr v-for="cat in categories" :key="cat.id" class="hover:bg-slate-50">
           <td class="py-3 px-4 font-mono text-xs">#{{ cat.id }}</td>
           <td class="py-3 px-4 font-medium">{{ cat.name }}</td>
+          <td class="py-3 px-4 text-xs text-slate-500">{{ cat.parentId ? catName(cat.parentId) : '—' }}</td>
+          <td class="py-3 px-4 text-xs">{{ cat.level || 1 }}</td>
+          <td class="py-3 px-4 text-xs text-slate-500 max-w-[180px] truncate">{{ cat.description }}</td>
           <td class="py-3 px-4">{{ cat.sort }}</td>
           <td class="py-3 px-4">
             <span
@@ -54,6 +60,17 @@
             <input v-model="form.name" type="text" class="w-full px-3 py-2 border rounded-lg" />
           </div>
           <div>
+            <label class="block text-xs text-slate-600 mb-1">父分类</label>
+            <select v-model.number="form.parentId" class="w-full px-3 py-2 border rounded-lg bg-white">
+              <option :value="0">无（一级分类）</option>
+              <option v-for="t in tops" :key="t.id" :value="t.id">{{ t.name }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">描述</label>
+            <input v-model="form.description" type="text" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
             <label class="block text-xs text-slate-600 mb-1">排序值 (越小越靠前)</label>
             <input v-model.number="form.sort" type="number" class="w-full px-3 py-2 border rounded-lg" />
           </div>
@@ -81,16 +98,26 @@ import { apiService } from '@/api/realService'
 
 const authStore = useAuthStore()
 const categories = ref([])
+const tops = ref([])
 const modalOpen = ref(false)
-const form = reactive({ id: null, name: '', sort: 1, status: 1 })
+const form = reactive({ id: null, name: '', sort: 1, status: 1, description: '', parentId: 0 })
 
 async function loadData() {
   categories.value = await apiService.getCategories()
+  try {
+    tops.value = await apiService.getCategoryTree()
+  } catch (e) {
+    tops.value = []
+  }
+}
+
+function catName(id) {
+  return categories.value.find((c) => c.id === id)?.name || '-'
 }
 
 function openModal(row = null) {
   if (row) Object.assign(form, row)
-  else Object.assign(form, { id: null, name: '', sort: 10, status: 1 })
+  else Object.assign(form, { id: null, name: '', sort: 10, status: 1, description: '', parentId: 0 })
   modalOpen.value = true
 }
 

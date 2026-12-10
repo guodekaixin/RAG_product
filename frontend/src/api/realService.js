@@ -104,7 +104,15 @@ export const apiService = {
       status: Number(form.status),
       categoryId: form.categoryId ? Number(form.categoryId) : null,
       imageUrl: form.imageUrl || '',
-      description: form.description || ''
+      description: form.description || '',
+      unit: form.unit || '件',
+      conditionGrade: form.conditionGrade ? Number(form.conditionGrade) : 1,
+      origin: form.origin || '',
+      specification: form.specification || '',
+      shelfLife: form.shelfLife || '',
+      shippingPlace: form.shippingPlace || '',
+      shippingDesc: form.shippingDesc || '',
+      imagesJson: form.imagesJson || null
     }
     if (form.id) await call(service.put(`/products/${form.id}`, body))
     else await call(service.post('/products', body))
@@ -116,6 +124,25 @@ export const apiService = {
     return true
   },
 
+  async myProducts({ name = '', status = '', page = 1, pageSize = 5 } = {}) {
+    const params = { pageNum: page, pageSize }
+    if (name) params.name = name
+    if (status !== '' && status !== null && status !== undefined) params.status = status
+    const data = await call(service.get('/products/my/page', { params }))
+    return { records: (data && data.records) || [], total: (data && data.total) || 0, page, pageSize }
+  },
+
+  async setProductStatus(id, status) {
+    await call(service.put(`/products/${id}/status`, null, { params: { status } }))
+    return true
+  },
+
+  async saleOrders({ status = null, page = 1, pageSize = 10 } = {}) {
+    const params = { pageNum: page, pageSize }
+    if (status !== null && status !== undefined && status !== '') params.status = status
+    return await call(service.get('/order/sale/page', { params }))
+  },
+
   // A2 分类管理
   async getCategories() {
     const data = await call(service.get('/categories'))
@@ -123,7 +150,14 @@ export const apiService = {
   },
 
   async saveCategory(form) {
-    const body = { name: form.name, sort: Number(form.sort || 0), status: Number(form.status) }
+    const body = {
+      name: form.name,
+      sort: Number(form.sort || 0),
+      status: Number(form.status),
+      description: form.description || '',
+      parentId: form.parentId ? Number(form.parentId) : 0,
+      level: form.parentId ? 2 : 1
+    }
     if (form.id) await call(service.put(`/categories/${form.id}`, body))
     else await call(service.post('/categories', body))
     return true

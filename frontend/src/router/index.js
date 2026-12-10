@@ -12,6 +12,8 @@ import SemanticSearch from '@/views/front/SemanticSearch.vue'
 import MyPreference from '@/views/front/MyPreference.vue'
 import AddressManage from '@/views/front/AddressManage.vue'
 import OrderList from '@/views/front/OrderList.vue'
+import MyProducts from '@/views/front/MyProducts.vue'
+import SaleOrders from '@/views/front/SaleOrders.vue'
 
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
@@ -71,6 +73,18 @@ const routes = [
         name: 'AddressManage',
         component: AddressManage,
         meta: { title: '收货地址', requiresAuth: true }
+      },
+      {
+        path: 'my-products',
+        name: 'MyProducts',
+        component: MyProducts,
+        meta: { title: '我的商品', requiresAuth: true }
+      },
+      {
+        path: 'sale-orders',
+        name: 'SaleOrders',
+        component: SaleOrders,
+        meta: { title: '销售订单', requiresAuth: true }
       }
     ]
   },

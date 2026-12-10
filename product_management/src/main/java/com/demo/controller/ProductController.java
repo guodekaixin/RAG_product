@@ -4,6 +4,7 @@ import com.demo.entity.Product;
 import com.demo.vo.ProductVO;
 import jakarta.validation.Valid;
 import com.demo.service.ProductService;
+import com.demo.utils.UserContext;
 import org.springframework.web.bind.annotation.*;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 /**
@@ -28,6 +29,23 @@ public class ProductController {
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) Long categoryId) {
         return Result.success(productService.list(pageNum, pageSize, name, status, categoryId));    }
+
+    // 我的商品（卖家侧）
+    @GetMapping("/products/my/page")
+    public Result<Page<ProductVO>> myProducts(
+            @RequestParam(defaultValue = "1") long pageNum,
+            @RequestParam(defaultValue = "5") long pageSize,
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Integer status) {
+        return Result.success(productService.listMine(pageNum, pageSize, name, status, UserContext.getUserId()));
+    }
+
+    // 上架/下架（卖家或管理员）
+    @PutMapping("/products/{id}/status")
+    public Result<String> setStatus(@PathVariable long id, @RequestParam Integer status) {
+        productService.setStatus(id, status);
+        return Result.success("状态已更新");
+    }
     // 查询单个商品
     @GetMapping("/products/{id}")
     public Result<ProductVO> getProductById(@PathVariable long id) {

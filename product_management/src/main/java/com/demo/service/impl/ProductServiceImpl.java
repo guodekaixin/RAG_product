@@ -7,6 +7,7 @@ import com.demo.exception.BusinessException;
 import com.demo.mapper.ProductMapper;
 import com.demo.vo.ProductVO;
 import com.demo.utils.PermissionUtils;
+import com.demo.utils.UserContext;
 import org.springframework.stereotype.Service;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
@@ -72,7 +73,13 @@ public class ProductServiceImpl implements ProductService {
         // 创建 MyBatis-Plus 分页对象，用于承接分页查询结果
         Page<ProductVO> page = new Page<>(pageNum, pageSize);
         // 按条件查询商品分页数据，并返回给前端
-        return productMapper.selectProductPage(page, name, status, categoryId);
+        return productMapper.selectProductPage(page, name, status, categoryId, null);
+    }
+
+    @Override
+    public Page<ProductVO> listMine(long pageNum, long pageSize, String name, Integer status, Long ownerUserId) {
+        Page<ProductVO> page = new Page<>(pageNum, pageSize);
+        return productMapper.selectProductPage(page, name, status, null, ownerUserId);
     }
 
     /**
@@ -140,8 +147,16 @@ public class ProductServiceImpl implements ProductService {
      */
     @CacheEvict(cacheNames = PRODUCT_PAGE, allEntries = true)
     public void save(Product product) {
-        // 只有管理员才能新增商品
-        PermissionUtils.requireAdmin();
+        Long uid = UserContext.getUserId();
+        if (uid == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "请先登录");
+        }
+        if (product.getOwnerUserId() == null) {
+            product.setOwnerUserId(uid);
+        }
+        if (product.getStatus() == null) {
+            product.setStatus(1);
+        }
 
         // 执行商品新增
         int rows = productMapper.insert(product);
@@ -170,11 +185,7 @@ public class ProductServiceImpl implements ProductService {
             @CacheEvict(cacheNames = PRODUCT_PAGE, allEntries = true)
     })
     public void removeById(long id) {
-        // 只有管理员才能删除商品
-        PermissionUtils.requireAdmin();
-
-        // 删除前先校验商品是否存在
-        getById(id);
+        requireOwnerOrAdmin(getById(id));
 
         // 删除主库商品前，先尝试删除 Qdrant point，避免留下孤立向量。
         deleteProductFromRagQuietly(id);
@@ -203,11 +214,7 @@ public class ProductServiceImpl implements ProductService {
             @CacheEvict(cacheNames = PRODUCT_PAGE, allEntries = true)
     })
     public void updateById(Product product) {
-        // 只有管理员才能修改商品
-        PermissionUtils.requireAdmin();
-
-        // 修改前先校验商品是否存在
-        getById(product.getId());
+        requireOwnerOrAdmin(getById(product.getId()));
 
         // 执行修改
         int rows = productMapper.updateById(product);
@@ -220,6 +227,27 @@ public class ProductServiceImpl implements ProductService {
 
         // 修改商品后重新同步到 Qdrant，保证搜索索引跟 MySQL 尽量一致。
         syncProductToRagQuietly(product.getId());
+    }
+
+    @Override
+    public void setStatus(long id, Integer status) {
+        Product existing = getById(id);
+        requireOwnerOrAdmin(existing);
+        Product tmp = new Product();
+        tmp.setId(id);
+        tmp.setStatus(status);
+        updateById(tmp);
+    }
+
+    private void requireOwnerOrAdmin(Product product) {
+        Long uid = UserContext.getUserId();
+        if (uid == null) {
+            throw new BusinessException(ResultCode.UNAUTHORIZED, "请先登录");
+        }
+        boolean admin = "ADMIN".equalsIgnoreCase(UserContext.getRoleCode());
+        if (!admin && !uid.equals(product.getOwnerUserId())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "无权操作该商品");
+        }
     }
 
     /**

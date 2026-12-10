@@ -47,6 +47,9 @@
             <if test="categoryId != null">
                 and p.category_id = #{categoryId}
             </if>
+            <if test="ownerUserId != null">
+                and p.owner_user_id = #{ownerUserId}
+            </if>
         </where>
         order by p.id desc
     </select>

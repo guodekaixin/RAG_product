@@ -20,4 +20,7 @@ public interface ProductService {
     void removeById(long id);
 
     void updateById(Product product);
+    Page<ProductVO> listMine(long pageNum, long pageSize, String name, Integer status, Long ownerUserId);
+
+    void setStatus(long id, Integer status);
 }

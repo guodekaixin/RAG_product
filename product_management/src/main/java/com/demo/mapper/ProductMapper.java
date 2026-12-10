@@ -14,7 +14,8 @@ public interface ProductMapper extends BaseMapper<Product> {
     Page<ProductVO> selectProductPage(Page<ProductVO> page,
                                       @Param("name") String name,
                                       @Param("status") Integer status,
-                                      @Param("categoryId") Long categoryId);
+                                      @Param("categoryId") Long categoryId,
+                                      @Param("ownerUserId") Long ownerUserId);
     //查询商品详情,返回vo体
     ProductVO selectProductDetailById(@Param("id") Long id);
 }

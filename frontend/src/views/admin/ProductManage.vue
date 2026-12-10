@@ -116,6 +116,21 @@
               <option :value="0">0 - 下架 (ADMIN_ONLY)</option>
             </select>
           </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">单位</label>
+            <input v-model="form.unit" class="w-full px-3 py-2 border rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">品质等级</label>
+            <select v-model.number="form.conditionGrade" class="w-full px-3 py-2 border rounded-lg bg-white">
+              <option :value="1">1 特优</option><option :value="2">2 优选</option><option :value="3">3 标准</option><option :value="4">4 家常</option><option :value="5">5 其他</option>
+            </select>
+          </div>
+          <div><label class="block text-xs text-slate-600 mb-1">产地</label><input v-model="form.origin" class="w-full px-3 py-2 border rounded-lg" /></div>
+          <div><label class="block text-xs text-slate-600 mb-1">规格</label><input v-model="form.specification" class="w-full px-3 py-2 border rounded-lg" /></div>
+          <div><label class="block text-xs text-slate-600 mb-1">保质期</label><input v-model="form.shelfLife" class="w-full px-3 py-2 border rounded-lg" /></div>
+          <div><label class="block text-xs text-slate-600 mb-1">发货地</label><input v-model="form.shippingPlace" class="w-full px-3 py-2 border rounded-lg" /></div>
+          <div class="col-span-2"><label class="block text-xs text-slate-600 mb-1">发货说明</label><input v-model="form.shippingDesc" class="w-full px-3 py-2 border rounded-lg" /></div>
           <div class="col-span-2">
             <label class="block text-xs text-slate-600 mb-1">图片 URL</label>
             <input v-model="form.imageUrl" type="text" class="w-full px-3 py-2 border rounded-lg" />
@@ -156,6 +171,14 @@ const form = reactive({
   stock: 10,
   categoryId: 1,
   status: 1,
+  unit: '件',
+  conditionGrade: 1,
+  origin: '',
+  specification: '',
+  shelfLife: '',
+  shippingPlace: '',
+  shippingDesc: '',
+  imagesJson: null,
   imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80',
   description: ''
 })
@@ -187,6 +210,14 @@ function openModal(row = null) {
       stock: 50,
       categoryId: categories.value[0]?.id || 1,
       status: 1,
+      unit: '件',
+      conditionGrade: 1,
+      origin: '',
+      specification: '',
+      shelfLife: '',
+      shippingPlace: '',
+      shippingDesc: '',
+      imagesJson: null,
       imageUrl: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&q=80',
       description: ''
     })
@@ -210,7 +241,13 @@ async function handleDelete(id) {
 }
 
 onMounted(async () => {
-  categories.value = await apiService.getCategories()
+  try {
+    const tree = await apiService.getCategoryTree()
+    const leaves = tree.flatMap((t) => t.children || [])
+    categories.value = leaves.length ? leaves : await apiService.getCategories()
+  } catch (e) {
+    categories.value = await apiService.getCategories()
+  }
   fetchList()
 })
 </script>
