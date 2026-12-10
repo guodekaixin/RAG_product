@@ -316,5 +316,28 @@ export const apiService = {
   // 后台看板
   async dashboard() {
     return await call(service.get('/admin/statistics/dashboard'))
+  },
+
+  // 社区动态
+  async dynamicPage({ page = 1, pageSize = 10 } = {}) {
+    return await call(service.get('/dynamic/page', { params: { pageNum: page, pageSize } }))
+  },
+  async createDynamic({ content, images }) {
+    await call(service.post('/dynamic', { content, images }))
+    return true
+  },
+  async deleteDynamic(id) {
+    await call(service.delete(`/dynamic/${id}`))
+    return true
+  },
+  async likeDynamic(id) {
+    return await call(service.post(`/dynamic/${id}/like`))
+  },
+  async dynamicComments(id, page = 1, pageSize = 20) {
+    return await call(service.get(`/dynamic/${id}/comments`, { params: { pageNum: page, pageSize } }))
+  },
+  async addDynamicComment(id, content) {
+    await call(service.post(`/dynamic/${id}/comment`, { content }))
+    return true
   }
 }

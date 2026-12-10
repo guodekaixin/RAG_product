@@ -14,6 +14,7 @@ import AddressManage from '@/views/front/AddressManage.vue'
 import OrderList from '@/views/front/OrderList.vue'
 import MyProducts from '@/views/front/MyProducts.vue'
 import SaleOrders from '@/views/front/SaleOrders.vue'
+import Community from '@/views/front/Community.vue'
 
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
@@ -85,6 +86,12 @@ const routes = [
         name: 'SaleOrders',
         component: SaleOrders,
         meta: { title: '销售订单', requiresAuth: true }
+      },
+      {
+        path: 'community',
+        name: 'Community',
+        component: Community,
+        meta: { title: '社区动态', requiresAuth: true }
       }
     ]
   },
