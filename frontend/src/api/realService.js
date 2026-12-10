@@ -67,10 +67,14 @@ export const apiService = {
     return { username: data.username, nickname: data.nickname, roleCode: data.roleCode, token: data.token }
   },
 
-  async register({ username, password }) {
+  async getCaptcha() {
+    return await call(service.get('/captcha'))
+  },
+
+  async register({ username, password, captchaId, captchaCode }) {
     if (!password || password.length < 6) throw new Error('密码不少于 6 位')
     const nickname = `新用户_${username}`
-    await call(service.post('/users/register', { username, password, nickname }))
+    await call(service.post('/users/register', { username, password, nickname, captchaId, captchaCode }))
     return this.login({ username, password })
   },
 

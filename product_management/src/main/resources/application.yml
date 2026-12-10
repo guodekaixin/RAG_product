@@ -52,6 +52,10 @@ amap:
   web-service-key: ${AMAP_WEB_SERVICE_KEY:}
   reverse-geocode-url: https://restapi.amap.com/v3/geocode/regeo
 
+app:
+  captcha:
+    enabled: ${CAPTCHA_ENABLED:true}
+
 mybatis-plus:
   mapper-locations: classpath:/mapper/*.xml
   configuration:

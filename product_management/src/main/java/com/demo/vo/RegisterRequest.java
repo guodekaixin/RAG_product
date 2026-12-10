@@ -28,4 +28,8 @@ public class RegisterRequest {
 
     @Size(max = 20, message = "手机号长度不能超过20")
     private String phone;
+
+    private String captchaId;
+
+    private String captchaCode;
 }

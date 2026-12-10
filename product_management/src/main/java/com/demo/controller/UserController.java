@@ -25,9 +25,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final com.demo.service.CaptchaService captchaService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, com.demo.service.CaptchaService captchaService) {
         this.userService = userService;
+        this.captchaService = captchaService;
     }
 
     /**
@@ -35,6 +37,7 @@ public class UserController {
      */
     @PostMapping("/users/register")
     public Result<String> register(@Valid @RequestBody RegisterRequest request) {
+        captchaService.verify(request.getCaptchaId(), request.getCaptchaCode());
         User user = new User();
         user.setUsername(request.getUsername());
         user.setPassword(request.getPassword());

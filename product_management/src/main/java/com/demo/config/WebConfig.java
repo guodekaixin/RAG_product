@@ -57,6 +57,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(
                         "/users/register",
                         "/users/login",
+                        "/captcha",
                         "/hello",
                         "/uploads/**",
                         "/api/cache/simple-status",

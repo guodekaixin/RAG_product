@@ -54,6 +54,26 @@
           />
         </div>
 
+        <!-- 验证码（仅注册） -->
+        <div v-if="activeTab === 'register'" class="space-y-1.5">
+          <label class="block text-xs font-medium text-slate-700">验证码</label>
+          <div class="flex items-center gap-2">
+            <input
+              v-model="form.captchaCode"
+              placeholder="输入验证码"
+              class="flex-1 px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500"
+            />
+            <img
+              v-if="captchaImage"
+              :src="captchaImage"
+              @click="loadCaptcha"
+              class="h-10 w-[120px] rounded border border-slate-200 cursor-pointer"
+              title="点击刷新"
+            />
+          </div>
+          <button type="button" @click="loadCaptcha" class="text-xs text-indigo-600">看不清？换一张</button>
+        </div>
+
         <!-- 错误提示行 -->
         <div v-if="errorMsg" class="text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-lg">
           {{ errorMsg }}
@@ -92,12 +112,27 @@ const loading = ref(false)
 const errorMsg = ref('')
 const form = reactive({
   username: '',
-  password: ''
+  password: '',
+  captchaId: '',
+  captchaCode: ''
 })
+const captchaImage = ref('')
+
+async function loadCaptcha() {
+  try {
+    const res = await apiService.getCaptcha()
+    form.captchaId = res.captchaId
+    captchaImage.value = res.image
+    form.captchaCode = ''
+  } catch (e) {
+    captchaImage.value = ''
+  }
+}
 
 function switchTab(tab) {
   activeTab.value = tab
   errorMsg.value = ''
+  if (tab === 'register' && !captchaImage.value) loadCaptcha()
 }
 
 async function handleSubmit() {
@@ -121,6 +156,7 @@ async function handleSubmit() {
     }
   } catch (err) {
     errorMsg.value = err.message || '操作失败，请检查输入'
+    if (activeTab.value === 'register') loadCaptcha()
   } finally {
     loading.value = false
   }
