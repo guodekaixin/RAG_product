@@ -25,6 +25,7 @@ import RagOps from '@/views/admin/RagOps.vue'
 import AdminDashboard from '@/views/admin/AdminDashboard.vue'
 import AdminUsers from '@/views/admin/AdminUsers.vue'
 import AdminOrders from '@/views/admin/AdminOrders.vue'
+import AdminLogs from '@/views/admin/AdminLogs.vue'
 
 const routes = [
   {
@@ -153,6 +154,12 @@ const routes = [
         name: 'AdminUsers',
         component: AdminUsers,
         meta: { title: '用户管理' }
+      },
+      {
+        path: 'logs',
+        name: 'AdminLogs',
+        component: AdminLogs,
+        meta: { title: '操作日志' }
       },
       {
         path: 'rag-ops',

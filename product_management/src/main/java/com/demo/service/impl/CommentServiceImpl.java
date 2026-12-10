@@ -11,6 +11,7 @@ import com.demo.mapper.CommentMapper;
 import com.demo.mapper.OrderMapper;
 import com.demo.mapper.UserMapper;
 import com.demo.service.CommentService;
+import com.demo.service.NotificationService;
 import com.demo.vo.CommentVO;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -25,11 +26,14 @@ public class CommentServiceImpl implements CommentService {
     private final CommentMapper commentMapper;
     private final UserMapper userMapper;
     private final OrderMapper orderMapper;
+    private final NotificationService notificationService;
 
-    public CommentServiceImpl(CommentMapper commentMapper, UserMapper userMapper, OrderMapper orderMapper) {
+    public CommentServiceImpl(CommentMapper commentMapper, UserMapper userMapper,
+                              OrderMapper orderMapper, NotificationService notificationService) {
         this.commentMapper = commentMapper;
         this.userMapper = userMapper;
         this.orderMapper = orderMapper;
+        this.notificationService = notificationService;
     }
 
     @Override
@@ -37,13 +41,16 @@ public class CommentServiceImpl implements CommentService {
         if (!StringUtils.hasText(content)) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "评价内容不能为空");
         }
-        Long completed = orderMapper.selectCount(new LambdaQueryWrapper<Order>()
-                .eq(Order::getUserId, userId)
-                .eq(Order::getProductId, productId)
-                .eq(Order::getStatus, 3)
-                .eq(Order::getDeleted, 0));
-        if (completed == null || completed == 0) {
-            throw new BusinessException(ResultCode.ERROR, "完成订单后才能评价");
+        boolean isReply = parentId != null && parentId > 0;
+        if (!isReply) {
+            Long completed = orderMapper.selectCount(new LambdaQueryWrapper<Order>()
+                    .eq(Order::getUserId, userId)
+                    .eq(Order::getProductId, productId)
+                    .eq(Order::getStatus, 3)
+                    .eq(Order::getDeleted, 0));
+            if (completed == null || completed == 0) {
+                throw new BusinessException(ResultCode.ERROR, "完成订单后才能评价");
+            }
         }
         Comment c = new Comment();
         c.setProductId(productId);
@@ -57,6 +64,12 @@ public class CommentServiceImpl implements CommentService {
         c.setCreateTime(LocalDateTime.now());
         c.setUpdateTime(LocalDateTime.now());
         commentMapper.insert(c);
+        if (parentId != null && parentId > 0) {
+            Comment parent = commentMapper.selectById(parentId);
+            if (parent != null && !parent.getUserId().equals(userId)) {
+                notificationService.create(parent.getUserId(), "收到新回复", "有人回复了你的评价：" + c.getContent());
+            }
+        }
     }
 
     @Override

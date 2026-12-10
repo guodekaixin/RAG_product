@@ -149,15 +149,30 @@
       </div>
       <div v-if="comments.length === 0" class="text-sm text-slate-400">暂无评价，来做第一个评价的人吧。</div>
       <div v-else class="space-y-3">
-        <div v-for="c in comments" :key="c.id" class="border-b border-slate-100 pb-3">
+        <div v-for="c in topComments" :key="c.id" class="border-b border-slate-100 pb-3">
           <div class="flex items-center gap-2 text-sm">
             <span class="font-medium text-slate-800">{{ c.userName }}</span>
             <span class="text-xs text-slate-400">{{ fmtTime(c.createTime) }}</span>
+            <button v-if="authStore.isLoggedIn" @click="startReply(c)" class="text-xs text-indigo-600">回复</button>
             <button v-if="authStore.isAdmin" @click="removeComment(c.id)" class="text-xs text-red-500 ml-auto">删除</button>
           </div>
           <p class="text-sm text-slate-600 mt-1">
             <span class="text-amber-400 mr-1">{{ '★'.repeat(c.rating || 5) }}</span>{{ c.content }}
           </p>
+
+          <div v-if="repliesOf(c.id).length" class="mt-2 ml-4 pl-3 border-l-2 border-slate-100 space-y-1.5">
+            <div v-for="r in repliesOf(c.id)" :key="r.id" class="text-sm">
+              <span class="font-medium text-slate-700">{{ r.userName }}</span>
+              <span class="text-[11px] text-slate-400 ml-1">{{ fmtTime(r.createTime) }}</span>
+              <span class="text-slate-600">：{{ r.content }}</span>
+            </div>
+          </div>
+
+          <div v-if="replyTo && replyTo.id === c.id" class="mt-2 flex gap-2">
+            <input v-model="replyText" @keyup.enter="submitReply" :placeholder="`回复 @${replyTo.userName}`" class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            <button @click="submitReply" class="px-3 py-1.5 text-sm bg-indigo-600 text-white rounded-lg">发送</button>
+            <button @click="cancelReply" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg">取消</button>
+          </div>
         </div>
       </div>
     </div>
@@ -311,6 +326,41 @@ async function removeComment(id) {
   if (!confirm('删除该评价？')) return
   await apiService.deleteComment(id)
   loadComments()
+}
+
+const topComments = computed(() => comments.value.filter((c) => !c.parentId))
+function repliesOf(id) {
+  return comments.value.filter((c) => c.parentId === id)
+}
+
+const replyTo = ref(null)
+const replyText = ref('')
+
+function startReply(c) {
+  replyTo.value = { id: c.id, userName: c.userName }
+  replyText.value = ''
+}
+
+function cancelReply() {
+  replyTo.value = null
+  replyText.value = ''
+}
+
+async function submitReply() {
+  if (!replyText.value.trim() || !replyTo.value) return
+  try {
+    await apiService.addComment({
+      productId: product.value.id,
+      content: replyText.value.trim(),
+      parentId: replyTo.value.id
+    })
+    replyText.value = ''
+    replyTo.value = null
+    authStore.showToast('回复成功')
+    loadComments()
+  } catch (e) {
+    authStore.showToast(e.message, 'error')
+  }
 }
 
 function fmtTime(t) {

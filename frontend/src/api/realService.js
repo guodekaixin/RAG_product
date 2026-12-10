@@ -409,5 +409,8 @@ export const apiService = {
     const params = { pageNum: page, pageSize }
     if (status !== null && status !== '') params.status = status
     return await call(service.get('/admin/orders/page', { params }))
+  },
+  async adminLogs({ page = 1, pageSize = 20 } = {}) {
+    return await call(service.get('/admin/logs/page', { params: { pageNum: page, pageSize } }))
   }
 }

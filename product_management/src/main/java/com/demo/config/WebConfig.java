@@ -1,6 +1,7 @@
 package com.demo.config;
 
 import com.demo.interceptor.LoginInterceptor;
+import com.demo.interceptor.OperateLogInterceptor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
@@ -22,9 +23,11 @@ public class WebConfig implements WebMvcConfigurer {
     private String uploadPath;
 
     private final LoginInterceptor loginInterceptor;
+    private final OperateLogInterceptor operateLogInterceptor;
 
-    public WebConfig(LoginInterceptor loginInterceptor) {
+    public WebConfig(LoginInterceptor loginInterceptor, OperateLogInterceptor operateLogInterceptor) {
         this.loginInterceptor = loginInterceptor;
+        this.operateLogInterceptor = operateLogInterceptor;
     }
 
     /**
@@ -62,6 +65,10 @@ public class WebConfig implements WebMvcConfigurer {
                         "/swagger-ui/**",
                         "/swagger-ui.html"
                 );
+
+        // 操作日志拦截器注册在登录拦截器之后：preHandle 晚于鉴权，afterCompletion 早于 UserContext 清理
+        registry.addInterceptor(operateLogInterceptor)
+                .addPathPatterns("/**");
     }
     /**
      * 配置跨域访问
