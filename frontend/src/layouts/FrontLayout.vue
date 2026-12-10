@@ -34,6 +34,22 @@
             >
               我的
             </router-link>
+            <router-link
+              v-if="authStore.isLoggedIn"
+              to="/orders"
+              class="px-3 py-2 rounded-lg text-sm font-medium transition"
+              active-class="bg-indigo-50 text-indigo-700"
+            >
+              订单
+            </router-link>
+            <router-link
+              v-if="authStore.isLoggedIn"
+              to="/address"
+              class="px-3 py-2 rounded-lg text-sm font-medium transition"
+              active-class="bg-indigo-50 text-indigo-700"
+            >
+              地址
+            </router-link>
           </nav>
         </div>
 

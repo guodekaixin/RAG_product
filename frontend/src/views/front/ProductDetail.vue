@@ -58,6 +58,7 @@
             <button @click="togglePref('WANT')" :class="prefBtn('want')">想要 {{ product.wantCount || 0 }}</button>
             <button @click="togglePref('COLLECT')" :class="prefBtn('collected')">收藏 {{ product.collectCount || 0 }}</button>
             <button @click="togglePref('LIKE')" :class="prefBtn('liked')">点赞 {{ product.likeCount || 0 }}</button>
+            <button @click="openBuy" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl">立即购买</button>
             <button
               @click="askAiAboutProduct"
               class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl flex items-center gap-2 shadow-sm"
@@ -114,11 +115,35 @@
         </router-link>
       </div>
     </div>
+
+    <!-- 立即购买弹窗 -->
+    <div v-if="showBuy" class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl p-6 w-full max-w-md space-y-4">
+        <h3 class="font-bold text-slate-900">购买「{{ product.name }}」</h3>
+        <div v-if="addresses.length === 0" class="text-sm text-amber-700 bg-amber-50 p-3 rounded-lg">
+          还没有收货地址，请先到「地址」页添加。
+        </div>
+        <select v-else v-model="buyForm.addressId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+          <option value="" disabled>选择收货地址</option>
+          <option v-for="a in addresses" :key="a.id" :value="a.id">{{ a.contactName }} {{ a.contactPhone }} · {{ a.address }}</option>
+        </select>
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-slate-600">数量</span>
+          <input v-model.number="buyForm.quantity" type="number" min="1" class="w-24 px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          <span class="text-sm text-slate-500">合计 ¥{{ (Number(product.price) * buyForm.quantity).toFixed(2) }}</span>
+        </div>
+        <input v-model="buyForm.remark" placeholder="备注（可选）" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+        <div class="flex justify-end gap-2 pt-2">
+          <button @click="showBuy = false" class="px-4 py-2 text-sm bg-slate-100 rounded-lg">取消</button>
+          <button @click="submitOrder" class="px-4 py-2 text-sm bg-emerald-600 text-white rounded-lg">提交订单</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, reactive, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Sparkles } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
@@ -132,6 +157,9 @@ const product = ref(null)
 const similarList = ref([])
 const loading = ref(false)
 const pref = ref({ want: false, collected: false, liked: false })
+const showBuy = ref(false)
+const addresses = ref([])
+const buyForm = reactive({ quantity: 1, addressId: '', remark: '' })
 const COND_MAP = { 1: '特优', 2: '优选', 3: '标准', 4: '家常', 5: '其他' }
 const condText = computed(() => COND_MAP[product.value?.conditionGrade] || '标准')
 
@@ -156,6 +184,39 @@ async function togglePref(type) {
   } else {
     product.value.likeCount = res.count
     pref.value.liked = res.active
+  }
+}
+
+async function openBuy() {
+  try {
+    addresses.value = await apiService.getAddresses()
+  } catch (e) {
+    addresses.value = []
+  }
+  const def = addresses.value.find((a) => a.isDefault === 1) || addresses.value[0]
+  buyForm.addressId = def ? def.id : ''
+  buyForm.quantity = 1
+  buyForm.remark = ''
+  showBuy.value = true
+}
+
+async function submitOrder() {
+  if (!buyForm.addressId) {
+    authStore.showToast('请选择收货地址', 'warning')
+    return
+  }
+  try {
+    await apiService.createOrder({
+      productId: product.value.id,
+      quantity: buyForm.quantity,
+      addressId: buyForm.addressId,
+      remark: buyForm.remark
+    })
+    showBuy.value = false
+    authStore.showToast('下单成功')
+    router.push('/orders')
+  } catch (e) {
+    authStore.showToast(e.message, 'error')
   }
 }
 

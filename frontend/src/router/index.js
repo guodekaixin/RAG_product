@@ -10,6 +10,8 @@ import ProductDetail from '@/views/front/ProductDetail.vue'
 import AiGuide from '@/views/front/AiGuide.vue'
 import SemanticSearch from '@/views/front/SemanticSearch.vue'
 import MyPreference from '@/views/front/MyPreference.vue'
+import AddressManage from '@/views/front/AddressManage.vue'
+import OrderList from '@/views/front/OrderList.vue'
 
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
@@ -56,6 +58,18 @@ const routes = [
         name: 'MyPreference',
         component: MyPreference,
         meta: { title: '我的收藏与浏览', requiresAuth: true }
+      },
+      {
+        path: 'orders',
+        name: 'OrderList',
+        component: OrderList,
+        meta: { title: '我的订单', requiresAuth: true }
+      },
+      {
+        path: 'address',
+        name: 'AddressManage',
+        component: AddressManage,
+        meta: { title: '收货地址', requiresAuth: true }
       }
     ]
   },

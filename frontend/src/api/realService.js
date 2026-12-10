@@ -220,5 +220,49 @@ export const apiService = {
 
   async myBrowse(page = 1, pageSize = 10) {
     return await call(service.get('/preference/browse/page', { params: { pageNum: page, pageSize } }))
+  },
+
+  // 收货地址
+  async getAddresses() {
+    return await call(service.get('/address/list'))
+  },
+  async addAddress(form) {
+    await call(service.post('/address', form))
+    return true
+  },
+  async updateAddress(id, form) {
+    await call(service.put(`/address/${id}`, form))
+    return true
+  },
+  async deleteAddress(id) {
+    await call(service.delete(`/address/${id}`))
+    return true
+  },
+  async setDefaultAddress(id) {
+    await call(service.put(`/address/${id}/default`))
+    return true
+  },
+
+  // 订单
+  async createOrder({ productId, quantity, addressId, remark }) {
+    return await call(service.post('/order', { productId, quantity, addressId, remark }))
+  },
+  async myOrders({ status = null, page = 1, pageSize = 10 }) {
+    const params = { pageNum: page, pageSize }
+    if (status !== null && status !== undefined && status !== '') params.status = status
+    return await call(service.get('/order/page', { params }))
+  },
+  async payOrder(id) {
+    return await call(service.put(`/order/${id}/pay`))
+  },
+  async cancelOrder(id) {
+    return await call(service.put(`/order/${id}/cancel`))
+  },
+  async completeOrder(id) {
+    return await call(service.put(`/order/${id}/complete`))
+  },
+  async deleteOrder(id) {
+    await call(service.delete(`/order/${id}`))
+    return true
   }
 }
