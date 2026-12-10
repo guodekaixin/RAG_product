@@ -8,9 +8,13 @@ import java.util.Map;
 
 public interface DynamicService {
 
-    void createPost(Long userId, String content, String images);
+    void createPost(Long userId, String content, String images, String videoUrl);
+
+    void updatePost(Long userId, String roleCode, Long postId, String content, String images, String videoUrl);
 
     Page<DynamicPostVO> pagePosts(Long userId, long pageNum, long pageSize);
+
+    Page<DynamicPostVO> pageMyPosts(Long userId, long pageNum, long pageSize);
 
     void deletePost(Long userId, String roleCode, Long postId);
 

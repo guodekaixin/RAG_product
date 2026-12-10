@@ -27,8 +27,25 @@ public class DynamicController {
     public Result<String> create(@RequestBody Map<String, Object> body) {
         String content = (String) body.get("content");
         String images = body.get("images") == null ? null : String.valueOf(body.get("images"));
-        dynamicService.createPost(UserContext.getUserId(), content, images);
+        String videoUrl = body.get("videoUrl") == null ? null : String.valueOf(body.get("videoUrl"));
+        dynamicService.createPost(UserContext.getUserId(), content, images, videoUrl);
         return Result.success("发布成功");
+    }
+
+    @PutMapping("/{id}")
+    public Result<String> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        String content = (String) body.get("content");
+        String images = body.get("images") == null ? null : String.valueOf(body.get("images"));
+        String videoUrl = body.get("videoUrl") == null ? null : String.valueOf(body.get("videoUrl"));
+        dynamicService.updatePost(UserContext.getUserId(), UserContext.getRoleCode(), id, content, images, videoUrl);
+        return Result.success("已更新");
+    }
+
+    @GetMapping("/my/page")
+    public Result<Page<DynamicPostVO>> myPage(
+            @RequestParam(defaultValue = "1") long pageNum,
+            @RequestParam(defaultValue = "10") long pageSize) {
+        return Result.success(dynamicService.pageMyPosts(UserContext.getUserId(), pageNum, pageSize));
     }
 
     @GetMapping("/page")

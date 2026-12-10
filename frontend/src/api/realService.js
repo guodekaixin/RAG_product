@@ -335,9 +335,16 @@ export const apiService = {
   async dynamicPage({ page = 1, pageSize = 10 } = {}) {
     return await call(service.get('/dynamic/page', { params: { pageNum: page, pageSize } }))
   },
-  async createDynamic({ content, images }) {
-    await call(service.post('/dynamic', { content, images }))
+  async createDynamic({ content, images, videoUrl = null }) {
+    await call(service.post('/dynamic', { content, images, videoUrl }))
     return true
+  },
+  async updateDynamic(id, { content, images, videoUrl = null }) {
+    await call(service.put(`/dynamic/${id}`, { content, images, videoUrl }))
+    return true
+  },
+  async myDynamics({ page = 1, pageSize = 10 } = {}) {
+    return await call(service.get('/dynamic/my/page', { params: { pageNum: page, pageSize } }))
   },
   async deleteDynamic(id) {
     await call(service.delete(`/dynamic/${id}`))
@@ -357,6 +364,9 @@ export const apiService = {
   // 私信
   async me() {
     return await call(service.get('/users/me'))
+  },
+  async updateProfile(patch) {
+    return await call(service.put('/users/profile', patch))
   },
   async messageUsers() {
     return await call(service.get('/message/users'))

@@ -20,4 +20,6 @@ public interface UserService {
     LoginResponse login(LoginRequest loginRequest);
 
     User getCurrentUser(Long userId);
+
+    User updateProfile(Long userId, User patch);
 }

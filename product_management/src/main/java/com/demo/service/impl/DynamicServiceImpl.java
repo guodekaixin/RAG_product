@@ -45,7 +45,7 @@ public class DynamicServiceImpl implements DynamicService {
     }
 
     @Override
-    public void createPost(Long userId, String content, String images) {
+    public void createPost(Long userId, String content, String images, String videoUrl) {
         if (!StringUtils.hasText(content)) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "动态内容不能为空");
         }
@@ -53,6 +53,7 @@ public class DynamicServiceImpl implements DynamicService {
         post.setUserId(userId);
         post.setContent(content.trim());
         post.setImages(images);
+        post.setVideoUrl(videoUrl);
         post.setLikeCount(0);
         post.setCommentCount(0);
         post.setDeleted(0);
@@ -62,12 +63,45 @@ public class DynamicServiceImpl implements DynamicService {
     }
 
     @Override
+    public void updatePost(Long userId, String roleCode, Long postId, String content, String images, String videoUrl) {
+        DynamicPost post = postMapper.selectById(postId);
+        if (post == null || Integer.valueOf(1).equals(post.getDeleted())) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "动态不存在");
+        }
+        boolean admin = "ADMIN".equalsIgnoreCase(roleCode);
+        if (!admin && !userId.equals(post.getUserId())) {
+            throw new BusinessException(ResultCode.FORBIDDEN, "只能编辑自己的动态");
+        }
+        if (!StringUtils.hasText(content)) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "动态内容不能为空");
+        }
+        post.setContent(content.trim());
+        post.setImages(images);
+        post.setVideoUrl(videoUrl);
+        post.setUpdateTime(LocalDateTime.now());
+        postMapper.updateById(post);
+    }
+
+    @Override
+    public Page<DynamicPostVO> pageMyPosts(Long userId, long pageNum, long pageSize) {
+        Page<DynamicPost> page = new Page<>(pageNum, pageSize);
+        postMapper.selectPage(page, new LambdaQueryWrapper<DynamicPost>()
+                .eq(DynamicPost::getUserId, userId)
+                .eq(DynamicPost::getDeleted, 0)
+                .orderByDesc(DynamicPost::getCreateTime));
+        return toVOPage(page, pageNum, pageSize, userId);
+    }
+
+    @Override
     public Page<DynamicPostVO> pagePosts(Long userId, long pageNum, long pageSize) {
         Page<DynamicPost> page = new Page<>(pageNum, pageSize);
         postMapper.selectPage(page, new LambdaQueryWrapper<DynamicPost>()
                 .eq(DynamicPost::getDeleted, 0)
                 .orderByDesc(DynamicPost::getCreateTime));
+        return toVOPage(page, pageNum, pageSize, userId);
+    }
 
+    private Page<DynamicPostVO> toVOPage(Page<DynamicPost> page, long pageNum, long pageSize, Long viewerId) {
         Page<DynamicPostVO> out = new Page<>(pageNum, pageSize);
         out.setTotal(page.getTotal());
         List<DynamicPostVO> items = new ArrayList<>();
@@ -78,10 +112,11 @@ public class DynamicServiceImpl implements DynamicService {
             vo.setUserName(nickname(p.getUserId()));
             vo.setContent(p.getContent());
             vo.setImages(p.getImages());
+            vo.setVideoUrl(p.getVideoUrl());
             vo.setLikeCount(p.getLikeCount());
             vo.setCommentCount(p.getCommentCount());
             vo.setCreateTime(p.getCreateTime());
-            vo.setLiked(liked(userId, p.getId()));
+            vo.setLiked(liked(viewerId, p.getId()));
             items.add(vo);
         }
         out.setRecords(items);

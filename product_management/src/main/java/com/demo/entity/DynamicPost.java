@@ -20,6 +20,8 @@ public class DynamicPost {
 
     private String images;
 
+    private String videoUrl;
+
     private Integer likeCount;
 
     private Integer commentCount;

@@ -18,6 +18,7 @@ import Community from '@/views/front/Community.vue'
 import Messages from '@/views/front/Messages.vue'
 import OrderDetail from '@/views/front/OrderDetail.vue'
 import Notifications from '@/views/front/Notifications.vue'
+import Profile from '@/views/front/Profile.vue'
 
 import ProductManage from '@/views/admin/ProductManage.vue'
 import CategoryManage from '@/views/admin/CategoryManage.vue'
@@ -116,6 +117,12 @@ const routes = [
         name: 'Notifications',
         component: Notifications,
         meta: { title: '通知中心', requiresAuth: true }
+      },
+      {
+        path: 'profile',
+        name: 'Profile',
+        component: Profile,
+        meta: { title: '个人资料', requiresAuth: true }
       }
     ]
   },

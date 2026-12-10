@@ -129,4 +129,28 @@ public class UserServiceImpl implements UserService {
         user.setPassword(null);
         return user;
     }
+
+    @Override
+    public User updateProfile(Long userId, User patch) {
+        User user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(ResultCode.NOT_FOUND, "用户不存在");
+        }
+        if (StringUtils.hasText(patch.getNickname())) {
+            user.setNickname(patch.getNickname().trim());
+        }
+        if (patch.getPhone() != null) {
+            user.setPhone(StringUtils.hasText(patch.getPhone()) ? patch.getPhone().trim() : null);
+        }
+        if (patch.getEmail() != null) {
+            user.setEmail(StringUtils.hasText(patch.getEmail()) ? patch.getEmail().trim() : null);
+        }
+        if (patch.getAvatar() != null) {
+            user.setAvatar(patch.getAvatar());
+        }
+        user.setUpdateTime(java.time.LocalDateTime.now());
+        userMapper.updateById(user);
+        user.setPassword(null);
+        return user;
+    }
 }

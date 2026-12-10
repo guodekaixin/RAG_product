@@ -28,11 +28,8 @@ public class FileServiceImpl implements FileService {
             throw new BusinessException(ResultCode.BAD_REQUEST, "上传文件不能为空");
         }
 
-        // 2. 校验文件大小（5MB）
+        // 2. 校验文件大小：图片 5MB，视频 50MB
         long maxSize = 5 * 1024 * 1024;
-        if (file.getSize() > maxSize) {
-            throw new BusinessException(ResultCode.BAD_REQUEST, "文件大小不能超过5MB");
-        }
 
         // 3. 校验文件类型（白名单）
         String originalFilename = file.getOriginalFilename();
@@ -41,8 +38,14 @@ public class FileServiceImpl implements FileService {
         }
 
         // 允许的文件扩展名
-        String[] allowedExtensions = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf", ".doc", ".docx"};
+        String[] allowedExtensions = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".pdf", ".doc", ".docx", ".mp4", ".webm", ".mov"};
         String suffix = getFileExtension(originalFilename);
+        if (".mp4".equals(suffix) || ".webm".equals(suffix) || ".mov".equals(suffix)) {
+            maxSize = 50 * 1024 * 1024;
+        }
+        if (file.getSize() > maxSize) {
+            throw new BusinessException(ResultCode.BAD_REQUEST, "文件大小超出限制（图片5MB/视频50MB）");
+        }
 
         boolean isAllowed = false;
         for (String allowed : allowedExtensions) {

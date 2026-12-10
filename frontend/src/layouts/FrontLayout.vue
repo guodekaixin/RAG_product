@@ -141,11 +141,12 @@
             </router-link>
 
             <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
-              <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs">
-                {{ authStore.userInfo.nickname?.slice(0, 1) || 'U' }}
-              </div>
+              <router-link to="/profile" class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-xs overflow-hidden">
+                <img v-if="authStore.userInfo.avatar" :src="authStore.userInfo.avatar" class="w-full h-full object-cover" />
+                <span v-else>{{ authStore.userInfo.nickname?.slice(0, 1) || 'U' }}</span>
+              </router-link>
               <div class="hidden lg:flex flex-col">
-                <span class="text-xs font-medium text-slate-800">{{ authStore.userInfo.nickname }}</span>
+                <router-link to="/profile" class="text-xs font-medium text-slate-800 hover:text-indigo-600">{{ authStore.userInfo.nickname }}</router-link>
                 <span
                   :class="[
                     'text-[10px] px-1.5 rounded w-fit font-semibold',

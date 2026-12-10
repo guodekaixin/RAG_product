@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import com.demo.utils.UserContext;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -71,5 +72,13 @@ public class UserController {
     public Result<User> getCurrentUser() {
         Long userId = UserContext.getUserId();
         return Result.success(userService.getCurrentUser(userId));
+    }
+
+    /**
+     * 更新个人资料（昵称/手机/邮箱/头像）
+     */
+    @PutMapping("/users/profile")
+    public Result<User> updateProfile(@RequestBody User patch) {
+        return Result.success(userService.updateProfile(UserContext.getUserId(), patch));
     }
 }

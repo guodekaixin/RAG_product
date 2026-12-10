@@ -52,6 +52,13 @@ public class User {
     @Size(max = 20, message = "手机号长度不能超过20")
     private String phone;
 
+    /** 头像地址 */
+    private String avatar;
+
+    /** 邮箱 */
+    @Size(max = 100, message = "邮箱长度不能超过100")
+    private String email;
+
     /**
      * 用户状态
      */
