@@ -50,7 +50,7 @@ const routes = [
         path: 'product/:id',
         name: 'ProductDetail',
         component: ProductDetail,
-        meta: { title: '商品详情', requiresAuth: true }
+        meta: { title: '商品详情', public: true }
       },
       {
         path: 'ai-guide',
